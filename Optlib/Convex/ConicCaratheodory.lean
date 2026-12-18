@@ -80,7 +80,11 @@ private lemma mem_conic_erase (s : Finset ℕ) (V : ℕ → (EuclideanSpace ℝ 
         by_cases hi : i ∈ s
         · linarith [αpos ⟨i, hi⟩]
         · simp [α, hi, β]; linarith [tin i]
-      · have hαj₀ : α j₀ = 0 := by field_simp [α, β]
+      · have hαj₀ : α j₀ = 0 := by
+          simp only [α, β, dif_pos j₀.property]
+          have hk : k j₀ ≠ 0 := ne_of_gt kj₀pos
+          field_simp [hk]
+          ring
         rw [hαj₀, ← xdecompose]; simp [α]
         have aux : (Finset.sum s fun x ↦ (t x - β x / k j₀) • V x) =
             (Finset.sum s fun x ↦ t x • V x) - (1 / k j₀) • (Finset.sum s fun x ↦ β x • V x) := by
@@ -121,13 +125,18 @@ theorem conic_Caratheodory (s : Finset ℕ) (V : ℕ → (EuclideanSpace ℝ (Fi
   · by_contra nidp
     obtain ⟨y, xinerase⟩ := mem_conic_erase τ V nidp τin.2
     let τ' := erase τ y
-    specialize τcardmin τ'; simp [idx, τ'] at τcardmin
     have τ'subs : τ' ⊆ s := by
       simp [τ']; apply subset_trans _ τin.1
       apply Finset.erase_subset
-    specialize τcardmin τ'subs xinerase
-    simp [to_card] at τcardmin
-    absurd τcardmin; simp
+    have τ'in : τ' ∈ idx := by
+      simp only [idx, Set.mem_setOf_eq]
+      exact ⟨τ'subs, by simpa [τ'] using xinerase⟩
+    have hle : to_card τ ≤ to_card τ' := τcardmin τ' τ'in
+    have hleR : (τ.card : ℝ) ≤ (τ'.card : ℝ) := by simpa [to_card] using hle
+    have hcard_lt : τ'.card < τ.card := by
+      simpa [τ'] using Finset.card_erase_lt_of_mem y.prop
+    have hlt : (τ'.card : ℝ) < (τ.card : ℝ) := by exact_mod_cast hcard_lt
+    linarith
   · intro σ σsubs; specialize τcardmin σ
     simp [idx, to_card] at τcardmin
     apply τcardmin σsubs

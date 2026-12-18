@@ -52,9 +52,10 @@ open scoped Pointwise Module
 
 /--A noncomputable function mapping basis vectors to the `l₁` space.-/
 noncomputable def f : Fin (Module.finrank ℝ α) → PiLp 1 (fun _ : Fin (Module.finrank ℝ α) => ℝ) :=
-  fun i j => if i = j then ‖(Module.finBasis ℝ α) i‖ else 0
+  fun i => WithLp.toLp 1 (fun j => if i = j then ‖(Module.finBasis ℝ α) i‖ else 0)
 
-noncomputable def σ := Basis.constrL (Module.finBasis ℝ α) f
+noncomputable def σ : α →L[ℝ] PiLp 1 (fun _ : Fin (Module.finrank ℝ α) => ℝ) :=
+  Module.Basis.constrL (Module.finBasis ℝ α) f
 
 theorem continuous_map_sigma : Continuous (σ (α := α)):= by exact ContinuousLinearMap.continuous σ
 
@@ -87,19 +88,17 @@ theorem sigma_norm_apply : ∀ x , ∀ j , ∑ i  , (((Module.finBasis ℝ α).r
 
 theorem sigma_decompose_apply : ∀ x , ∀ j , (σ x) j =
     ∑ i , (((Module.finBasis ℝ α).repr x) i) • σ ((Module.finBasis ℝ α) i) j:= by
-  intro x
-  rw[← PiLp.ext_iff]
+  intro x j
   calc
-    _ = σ (∑ i , (((Module.finBasis ℝ α).repr x) i) • (Module.finBasis ℝ α) i):= by
-      congr;exact Eq.symm (Basis.sum_repr (Module.finBasis ℝ α) x)
-    _ = ∑ i , σ ((((Module.finBasis ℝ α).repr x) i) • (Module.finBasis ℝ α) i):= by
+    (σ x) j = (σ (∑ i, (((Module.finBasis ℝ α).repr x) i) • (Module.finBasis ℝ α) i)) j := by
+      rw [Module.Basis.sum_repr]
+    _ = (∑ i, (((Module.finBasis ℝ α).repr x) i) • σ ((Module.finBasis ℝ α) i)) j := by
       simp only [map_sum, map_smul]
-    _ = _ := by
-      ext j;
-      repeat rw[Finset.sum_apply]
-      congr
-      ext x
-      simp only [map_smul, PiLp.smul_apply, smul_eq_mul]
+    _ = ∑ i, (((Module.finBasis ℝ α).repr x) i) • σ ((Module.finBasis ℝ α) i) j := by
+      rw [WithLp.ofLp_sum, Finset.sum_apply]
+      apply Finset.sum_congr rfl
+      intro i _
+      simp only [PiLp.smul_apply]
 
 /--
 For any element x in the vector space α, the norm of the image of x
@@ -134,7 +133,7 @@ theorem l1Ball_sub_convexHull{x : α}{r : ℝ}(hr : r > 0)(hn : Module.finrank �
   rw[← map_sub] at hx₀
   have sum_le_r :  ∑ i , ‖(b).equivFun (x₀ - x)  i‖ * ‖(b) i‖ / r ≤  1 := by
     rw[← Finset.sum_div]
-    simp only [Basis.equivFun_apply, Pi.sub_apply]
+    simp only [Module.Basis.equivFun_apply, Pi.sub_apply]
     rw[← l1_norm_eq (x₀ - x)]
     apply le_of_lt
     apply Bound.div_lt_one_of_pos_of_lt hr hx₀
@@ -142,7 +141,7 @@ theorem l1Ball_sub_convexHull{x : α}{r : ℝ}(hr : r > 0)(hn : Module.finrank �
   let ι := Fin n
   let ι₀ := Fin (n + 2)
   let w₀ := (b).equivFun (x₀ - x)
-  have repr : ∑ i , w₀ i • b i = x₀ - x := Basis.sum_equivFun b (x₀ - x)
+  have repr : ∑ i , w₀ i • b i = x₀ - x := Module.Basis.sum_equivFun b (x₀ - x)
 
   let w₁  : ι → ℝ := fun i => |(b).equivFun (x₀ - x) i| * ‖b i‖ / r
   let sum := ∑ i : ι, w₁ i
@@ -195,34 +194,53 @@ theorem l1Ball_sub_convexHull{x : α}{r : ℝ}(hr : r > 0)(hn : Module.finrank �
     linarith
 
   have hz : ∀ (i : ι₀), z i ∈ ((⋃ i , {(r / ‖b i‖) • (b i)})  ∪  (⋃ i ,{- (r / ‖b i‖) • (b i)})) := by
-    intro i
-    simp only [dite_eq_ite, z]
-    by_cases h₁ : (i : ℕ) = n + 1
-    · simp[h₁]
-    simp only [h₁, ↓reduceIte]
-    by_cases h₂ : (i : ℕ) = n
-    · simp[h₂]
-    simp only [h₂, ↓reduceIte, add_right_inj]
-    let use_i : ι := ⟨i ,lem_i i.2 h₁ h₂⟩
-    simp only [↓reduceDIte]
-    let a := (b).equivFun (x₀ - x) use_i
+    rintro ⟨i, hi⟩
+    simp only [z]
+    by_cases h₁ : i = n + 1
+    · right
+      simp only [h₁, ↓reduceDIte]
+      rw [Set.mem_iUnion]
+      refine ⟨fin0, ?_⟩
+      simp
+    simp only [h₁, ↓reduceDIte]
+    by_cases h₂ : i = n
+    · left
+      simp only [h₂, ↓reduceDIte]
+      rw [Set.mem_iUnion]
+      refine ⟨fin0, ?_⟩
+      simp
+    simp only [h₂, ↓reduceDIte]
+    let use_i : ι := ⟨i ,lem_i hi h₁ h₂⟩
+    let a : ℝ := (b).equivFun (x₀ - x) use_i
+    have ha_def : ((b).repr x₀) use_i - ((b).repr x) use_i = a := by
+      simp [a, map_sub]
     rcases lt_trichotomy a 0 with ha | ha | ha
     · right
-      have : (b).equivFun (x₀ - x) use_i ≠ 0 := by linarith
-      simp at this
-      rw[sign_neg ha]
-      simp[this, ↓reduceIte]
-    · left;
-      simp only [a] at ha
-      rw[ha,sign_zero]
-      simp;
+      have ha0 : a ≠ 0 := ne_of_lt ha
+      rw [Set.mem_iUnion]
+      refine ⟨use_i, ?_⟩
+      simp only [Set.mem_singleton_iff]
+      simp only [Module.Basis.equivFun_apply, map_sub, Pi.sub_apply, use_i, ha_def,
+        ha0, ↓reduceDIte, sign_neg ha]
+      simp [neg_smul]
     · left
-      rw[sign_pos ha]
+      rw [Set.mem_iUnion]
+      refine ⟨use_i, ?_⟩
+      simp only [Set.mem_singleton_iff]
+      simp only [Module.Basis.equivFun_apply, map_sub, Pi.sub_apply, use_i, ha_def,
+        ha, ↓reduceDIte, sign_zero]
+    · left
+      have ha0 : a ≠ 0 := ne_of_gt ha
+      rw [Set.mem_iUnion]
+      refine ⟨use_i, ?_⟩
+      simp only [Set.mem_singleton_iff]
+      simp only [Module.Basis.equivFun_apply, map_sub, Pi.sub_apply, use_i, ha_def,
+        ha0, ↓reduceDIte, sign_pos ha]
       simp
   have bi_pos : ∀ i : ι , ‖b i‖ ≠ 0 := by
     intro i
     refine norm_ne_zero_iff.mpr ?_
-    exact Basis.ne_zero b i
+    exact Module.Basis.ne_zero b i
 
   have hx : ∑ i : ι₀, w i • z i = x₀ - x := by
     rw[Fin.sum_univ_castSucc,Fin.sum_univ_castSucc]
@@ -274,22 +292,23 @@ theorem sigma_is_injective : Function.Injective σ (α := α) := by
   let z := x - y
   let n := Module.finrank ℝ α
   let bs := Module.finBasis ℝ α
-  have hz : z = ∑ i : Fin n , (bs.repr z i)• bs i := Eq.symm (Basis.sum_repr bs z)
+  have hz : z = ∑ i : Fin n , (bs.repr z i)• bs i := Eq.symm (Module.Basis.sum_repr bs z)
   change σ z = 0 at h
   rw[hz] at h
-  simp at h
   have hi :∀ i , (∑ x : Fin n, (bs.repr z) x • σ (bs x)) i = (bs.repr z) i * ‖(Module.finBasis ℝ α) i‖:= by
     intro i
-    repeat rw[Finset.sum_apply];
-    simp only [PiLp.smul_apply]
-    rw[sigma_norm_apply]
+    simp only [WithLp.ofLp_sum, Finset.sum_apply, PiLp.smul_apply]
+    exact sigma_norm_apply z i
   show z = 0
   rw[hz]
   apply Fintype.sum_eq_zero (fun a => (bs.repr z) a • bs a)
   intro i
   rw[smul_eq_zero]
   left
-  have : ‖(Module.finBasis ℝ α) i‖ ≠ 0:= norm_ne_zero_iff.mpr $ Basis.ne_zero (Module.finBasis ℝ α) i
+  have : ‖(Module.finBasis ℝ α) i‖ ≠ 0:= norm_ne_zero_iff.mpr $ Module.Basis.ne_zero (Module.finBasis ℝ α) i
+  have hsum : (∑ x : Fin n, (bs.repr z) x • σ (bs x)) = 0 := by
+    rw [map_sum] at h
+    simpa only [map_smul] using h
   have h1 : (bs.repr z) i * ‖(Module.finBasis ℝ α) i‖ = 0 := by
-    rw[← hi , h, PiLp.zero_apply]
+    rw [← hi, hsum, PiLp.zero_apply]
   apply eq_zero_of_ne_zero_of_mul_right_eq_zero this h1

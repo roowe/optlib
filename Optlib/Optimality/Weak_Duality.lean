@@ -78,7 +78,9 @@ lemma dual_objective_eq_top_empty {p : Constrained_OptimizationProblem E τ σ} 
   intro lambda1 lambda2; unfold dual_objective
   simp; intro x
   by_contra h
-  have : x ∉ p.domain := by exact of_eq_false (congrFun hp x)
+  have : x ∉ p.domain := by
+    rw [hp]
+    simp
   exact this h
 
 lemma objective_infimum_global_minimum {p : Constrained_OptimizationProblem E τ σ}
@@ -153,27 +155,27 @@ theorem weak_duality {p : Constrained_OptimizationProblem E τ σ}
 theorem weak_duality_aux {p : Constrained_OptimizationProblem E τ σ} (hp : (p.domain).Nonempty) :
     (p.dual_problem).sup_value ≤ p.inf_value := by
   unfold sup_value dual_problem; simp
-  intro b x lambda1 lambda2 hl hl2 hl3
-  rw [← hl3, ← hl2]
-  have : ((p.dual_objective lambda1 lambda2).toReal).toEReal
-      = p.dual_objective lambda1 lambda2 := by
+  intro b x lambda1 hmem hl
+  rw [← hl]
+  have : ((p.dual_objective x lambda1).toReal).toEReal
+      = p.dual_objective x lambda1 := by
     apply EReal.coe_toReal
-    · obtain hlt := dual_objective_le_top_nonempty hp lambda1 lambda2
+    · obtain hlt := dual_objective_le_top_nonempty hp x lambda1
       exact LT.lt.ne_top hlt
-    unfold FeasSet FeasPoint at hl; simp at hl
-    exact hl.1
+    unfold FeasSet FeasPoint at hmem; simp at hmem
+    exact hmem.1
   rw [this]
   apply weak_duality
-  unfold FeasSet FeasPoint at hl; simp at hl
+  unfold FeasSet FeasPoint at hmem; simp at hmem
   intro j
-  obtain hlj := hl.2 j j.2
-  simp at hlj; simpa
+  have hlj := hmem.2 j j.2
+  simpa using hlj
 
 theorem weak_duality' {p : Constrained_OptimizationProblem E τ σ} :
     (p.dual_problem).sup_value ≤ p.inf_value := by
   by_cases hp : (p.domain).Nonempty
   · exact weak_duality_aux hp
-  push_neg at hp
+  push Not at hp
   rw [empty_domain_inf_value_top hp]
   simp only [le_top]
 
@@ -185,19 +187,18 @@ variable {E : Type _} {τ σ : Finset ℕ}
 variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
 variable {p : Constrained_OptimizationProblem E τ σ}
 
-lemma ConcaveOn.sum {α 𝕜 : Type*} [OrderedSemiring 𝕜] [AddCommMonoid α][SMul 𝕜 α]
+lemma ConcaveOn.sum {α 𝕜 : Type*} [Semiring 𝕜] [PartialOrder 𝕜] [IsOrderedRing 𝕜]
+    [AddCommMonoid α] [SMul 𝕜 α]
     {ι : Type*} [DecidableEq ι] {s : Finset ι} {t : s → α → 𝕜} {d : Set α}
-    (h : ∀ i : s, ConcaveOn 𝕜 d (t i)) (hd : Convex 𝕜 d):
+    (h : ∀ i : s, ConcaveOn 𝕜 d (t i)) (hd : Convex 𝕜 d) :
     ConcaveOn 𝕜 d (fun x => ∑ i : s, t i x) := by
   constructor
   · exact hd
   intro x hx y hy a b ha hb hab
   rw [Finset.smul_sum, Finset.smul_sum, ← Finset.sum_add_distrib]
-  simp
   apply Finset.sum_le_sum
   intro i _
-  obtain h1 := (h i).2 hx hy ha hb hab
-  simpa
+  exact (h i).2 hx hy ha hb hab
 
 theorem convex_problem_convex_Lagrange {p : Constrained_OptimizationProblem E τ σ}
     (h : ConvexOn ℝ univ p.objective) (hτ : τ = ∅) (x : E)
@@ -205,17 +206,17 @@ theorem convex_problem_convex_Lagrange {p : Constrained_OptimizationProblem E τ
     (lambda1 : τ → ℝ) (lambda2 : σ → ℝ)
     (hKKT : KKT_point p x lambda1 lambda2) :
     ConvexOn ℝ univ (fun m ↦ p.Lagrange_function m lambda1 lambda2) := by
+  subst τ
   unfold Lagrange_function
+  simp only [Finset.univ_eq_empty, Finset.sum_empty, sub_zero]
   apply ConvexOn.sub
-  · apply ConvexOn.sub h
-    simp [hτ]; apply concaveOn_const 0
-    exact convex_univ
-  apply ConcaveOn.sum _ convex_univ
-  intro i
-  apply ConcaveOn.smul
-  · unfold KKT_point at hKKT
-    exact hKKT.2.2.1 i
-  exact hi i i.2
+  · exact h
+  · apply ConcaveOn.sum _ convex_univ
+    intro i
+    apply ConcaveOn.smul
+    · unfold KKT_point at hKKT
+      exact hKKT.2.2.1 i
+    exact hi i i.2
 
 omit [CompleteSpace E] in
 theorem diff_problem_diff_Lagrange {p : Constrained_OptimizationProblem E τ σ}
@@ -224,14 +225,14 @@ theorem diff_problem_diff_Lagrange {p : Constrained_OptimizationProblem E τ σ}
     (conti : ∀ i ∈ σ, DifferentiableAt ℝ (inequality_constraints p i) x)
     (lambda1 : τ → ℝ) (lambda2 : σ → ℝ) :
     DifferentiableAt ℝ (fun m ↦ p.Lagrange_function m lambda1 lambda2) x := by
+  subst τ
+  unfold Lagrange_function
+  simp only [Finset.univ_eq_empty, Finset.sum_empty, sub_zero]
   apply DifferentiableAt.sub
-  · apply DifferentiableAt.sub
-    · exact hf
-    simp [hτ]
-  apply DifferentiableAt.sum
-  intro i _
-  apply DifferentiableAt.const_mul _ (lambda2 i)
-  apply conti i i.2
+  · exact hf
+  · apply DifferentiableAt.fun_sum
+    intro i _
+    exact (conti i i.2).const_mul (lambda2 i)
 
 theorem KKT_multipliers_objective_eq_Lagrangian {p : Constrained_OptimizationProblem E τ σ}
     (x : E) (lambda1 : τ → ℝ) (lambda2 : σ → ℝ)

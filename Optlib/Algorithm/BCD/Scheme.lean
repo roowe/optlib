@@ -32,20 +32,22 @@ variable [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 variable [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 variable {H : WithLp 2 (E × F) → ℝ}
 
-lemma diff_from_l2 (h : Differentiable ℝ H) : @Differentiable ℝ _ (E × F) _ _ ℝ _ _ H := by
+lemma diff_from_l2 (h : Differentiable ℝ H) :
+    Differentiable ℝ (fun p : E × F => H (WithLp.toLp 2 p)) := by
   apply Differentiable.comp h
-  apply IsBoundedLinearMap.differentiable
-  exact instIsBoundedLinearMapL2equiv
+  exact (WithLp.prodContinuousLinearEquiv 2 ℝ E F).symm.differentiable
 
 theorem diff_prod₁ (h : Differentiable ℝ H) (y : F) :
-    Differentiable ℝ (fun x ↦ H (x, y)) := by
-  apply Differentiable.comp (diff_from_l2 h)
-  exact Differentiable.prod differentiable_id' (differentiable_const y)
+    Differentiable ℝ (fun x ↦ H (WithLp.toLp 2 (x, y))) := by
+  have hpair : Differentiable ℝ (fun x : E => (x, y)) :=
+    differentiable_id.prodMk (differentiable_const y)
+  exact h.comp ((WithLp.prodContinuousLinearEquiv 2 ℝ E F).symm.differentiable.comp hpair)
 
 theorem diff_prod₂ (h : Differentiable ℝ H) (x : E) :
-    Differentiable ℝ (fun y ↦ H (x, y)) := by
-  apply Differentiable.comp (diff_from_l2 h)
-  exact Differentiable.prod (differentiable_const x) differentiable_id'
+    Differentiable ℝ (fun y ↦ H (WithLp.toLp 2 (x, y))) := by
+  have hpair : Differentiable ℝ (fun y : F => (x, y)) :=
+    (differentiable_const x).prodMk differentiable_id
+  exact h.comp ((WithLp.prodContinuousLinearEquiv 2 ℝ E F).symm.differentiable.comp hpair)
 
 end diff
 
@@ -59,105 +61,114 @@ variable {H : WithLp 2 (E × F) → ℝ} {x : E} {y : F} {z : WithLp 2 (E × F)}
 open Set Bornology Filter BigOperators Topology
 
 /- The gradient of the first component -/
-def grad_fst (H : WithLp 2 (E × F) → ℝ) (y : F) : E → E := gradient (fun t ↦ H (t, y))
+def grad_fst (H : WithLp 2 (E × F) → ℝ) (y : F) : E → E :=
+  gradient (fun t ↦ H (WithLp.toLp 2 (t, y)))
 
 /- The gradient function of the second component -/
 def grad_fun_fst (H : WithLp 2 (E × F) → ℝ) := fun (x, y) ↦ (grad_fst H y x)
 
 /- The gradient of the second component -/
-def grad_snd (H : WithLp 2 (E × F) → ℝ) (x : E) : F → F := gradient (fun t ↦ H (x, t))
+def grad_snd (H : WithLp 2 (E × F) → ℝ) (x : E) : F → F :=
+  gradient (fun t ↦ H (WithLp.toLp 2 (x, t)))
 
 /- The gradient function of the second component -/
 def grad_fun_snd (H : WithLp 2 (E × F) → ℝ) := fun (x, y) ↦ (grad_snd H x y)
 
 /- The gradient of the prod domain -/
 def grad_comp (H : WithLp 2 (E × F) → ℝ) (z : WithLp 2 (E × F)) : WithLp 2 (E × F) :=
-    (WithLp.equiv 2 (E × F)).symm (grad_fst H z.2 z.1, grad_snd H z.1 z.2)
+    WithLp.toLp 2 (grad_fst H (WithLp.snd z) (WithLp.fst z),
+      grad_snd H (WithLp.fst z) (WithLp.snd z))
 
 /- The gradient function of the prod domain -/
 def grad_fun_comp (H : WithLp 2 (E × F) → ℝ) := fun z ↦ (grad_comp H z)
 
 theorem grad_fst_eq (h : Differentiable ℝ H) (z : WithLp 2 (E × F)) :
-    (gradient H z).1 = grad_fst H z.2 z.1 := by
-  have h₁ : HasGradientAt (fun x ↦ H (x, z.2)) (grad_fst H z.2 z.1) z.1 := by
+    WithLp.fst (gradient H z) = grad_fst H (WithLp.snd z) (WithLp.fst z) := by
+  let x := WithLp.fst z
+  let y := WithLp.snd z
+  have h₁ : HasGradientAt (fun t ↦ H (WithLp.toLp 2 (t, y))) (grad_fst H y x) x := by
     apply DifferentiableAt.hasGradientAt
     apply diff_prod₁ h
-  have h₂ : HasGradientAt (fun x ↦ H (x, z.2)) (gradient H z).1 z.1 := by
+  have h₂ : HasGradientAt (fun t ↦ H (WithLp.toLp 2 (t, y))) (WithLp.fst (gradient H z)) x := by
     have h₃ : HasGradientAt H (gradient H z) z := DifferentiableAt.hasGradientAt (h z)
+    have hcont : ContinuousAt (fun t : E => WithLp.toLp 2 (t, y)) x := by
+      have hpair : ContinuousAt (fun t : E => (t, y)) x :=
+        continuousAt_id.prodMk continuousAt_const
+      exact (WithLp.prodContinuousLinearEquiv 2 ℝ E F).symm.continuous.continuousAt.comp hpair
     rw [hasGradientAt_iff_isLittleO, Asymptotics.isLittleO_iff] at h₃ ⊢
     intro c hc
-    specialize h₃ hc
-    obtain h₃' := Filter.Eventually.curry_nhds h₃
-    rw [Filter.eventually_iff_exists_mem] at h₃' ⊢
-    rcases h₃' with ⟨v, ⟨hv1, hv2⟩⟩
-    use v
-    constructor
-    · exact hv1
-    · intro y yv
-      specialize hv2 y yv
-      obtain hv2' := Filter.Eventually.self_of_nhds hv2
-      have : z = (z.1, z.2) := rfl
-      rw [this] at hv2'
-      rw [Prod.mk_sub_mk y z.1 z.2 z.2] at hv2'
-      simp at hv2'
-      rw [norm_prod_right_zero] at hv2'
-      exact hv2'
+    refine (hcont.tendsto.eventually (h₃ hc)).mono ?_
+    intro t ht
+    have hz : WithLp.toLp 2 (x, y) = z := rfl
+    rw [← hz] at ht
+    rw [← WithLp.toLp_sub] at ht
+    have hp : (t, y) - (x, y) = (t - x, 0) := by
+      simp
+    rw [hp] at ht
+    rw [WithLp.prod_inner_apply] at ht
+    rw [hz] at ht
+    simpa only [inner_zero_right, add_zero, WithLp.norm_toLp_fst, WithLp.fst, hz] using ht
   exact HasGradientAt.unique h₂ h₁
 
 theorem grad_snd_eq (h : Differentiable ℝ H) (z : WithLp 2 (E × F)) :
-    (gradient H z).2 = grad_snd H z.1 z.2 := by
-  have h₁ : HasGradientAt (fun y ↦ H (z.1, y)) (grad_snd H z.1 z.2) z.2 := by
+    WithLp.snd (gradient H z) = grad_snd H (WithLp.fst z) (WithLp.snd z) := by
+  let x := WithLp.fst z
+  let y := WithLp.snd z
+  have h₁ : HasGradientAt (fun t ↦ H (WithLp.toLp 2 (x, t))) (grad_snd H x y) y := by
     apply DifferentiableAt.hasGradientAt
     apply diff_prod₂ h
-  have h₂ : HasGradientAt (fun y ↦ H (z.1, y)) (gradient H z).2 z.2 := by
+  have h₂ : HasGradientAt (fun t ↦ H (WithLp.toLp 2 (x, t))) (WithLp.snd (gradient H z)) y := by
     have h₃ : HasGradientAt H (gradient H z) z := DifferentiableAt.hasGradientAt (h z)
+    have hcont : ContinuousAt (fun t : F => WithLp.toLp 2 (x, t)) y := by
+      have hpair : ContinuousAt (fun t : F => (x, t)) y :=
+        continuousAt_const.prodMk continuousAt_id
+      exact (WithLp.prodContinuousLinearEquiv 2 ℝ E F).symm.continuous.continuousAt.comp hpair
     rw [hasGradientAt_iff_isLittleO, Asymptotics.isLittleO_iff] at h₃ ⊢
     intro c hc
-    specialize h₃ hc
-    obtain h₃' := Filter.Eventually.curry_nhds h₃
-    obtain h₃'' := Filter.Eventually.self_of_nhds h₃'
-    rw [Filter.eventually_iff_exists_mem] at h₃'' ⊢
-    rcases h₃'' with ⟨v, ⟨hv1, hv2⟩⟩
-    use v
-    constructor
-    · exact hv1
-    · intro y yv
-      specialize hv2 y yv
-      have : z = (z.1, z.2) := rfl
-      nth_rw 5 [this] at hv2
-      simp at hv2
-      nth_rw 6 [this] at hv2
-      rw [Prod.mk_sub_mk z.1 z.1 y z.2] at hv2
-      simp at hv2
-      rw [norm_prod_left_zero] at hv2
-      exact hv2
+    refine (hcont.tendsto.eventually (h₃ hc)).mono ?_
+    intro t ht
+    have hz : WithLp.toLp 2 (x, y) = z := rfl
+    rw [← hz] at ht
+    rw [← WithLp.toLp_sub] at ht
+    have hp : (x, t) - (x, y) = (0, t - y) := by
+      simp
+    rw [hp] at ht
+    rw [WithLp.prod_inner_apply] at ht
+    rw [hz] at ht
+    simpa only [inner_zero_right, zero_add, WithLp.norm_toLp_snd, WithLp.snd, hz] using ht
   exact HasGradientAt.unique h₂ h₁
 
 theorem grad_eq_block_grad (h : Differentiable ℝ H) : gradient H = grad_fun_comp H := by
   ext z
   calc
-    gradient H z = ((gradient H z).1, (gradient H z).2) := rfl
-    _ = (grad_fst H z.2 z.1, grad_snd H z.1 z.2) := by rw [← grad_fst_eq h, ← grad_snd_eq h]
+    gradient H z = WithLp.toLp 2 (WithLp.fst (gradient H z), WithLp.snd (gradient H z)) := rfl
+    _ = WithLp.toLp 2 (grad_fst H (WithLp.snd z) (WithLp.fst z),
+          grad_snd H (WithLp.fst z) (WithLp.snd z)) := by
+        rw [grad_fst_eq h, grad_snd_eq h]
     _ = grad_fun_comp H z := rfl
 
 theorem lip_grad_fst_of_lip (h : Differentiable ℝ H) (hl : LipschitzWith l (gradient H)) :
-    LipschitzWith l (fun (z : WithLp 2 (E × F)) ↦ grad_fst H z.2 z.1) := by
+    LipschitzWith l (fun (z : WithLp 2 (E × F)) ↦ grad_fst H (WithLp.snd z) (WithLp.fst z)) := by
   rw [lipschitzWith_iff_norm_sub_le] at *
   intro z z'
   calc
-    _ = ‖(gradient H z).1 - (gradient H z').1‖ := by rw [grad_fst_eq h, grad_fst_eq h]
-    _ = ‖(gradient H z - gradient H z').1‖ := rfl
-    _ ≤ ‖(gradient H z - gradient H z')‖ := fst_norm_le_prod_L2 _
+    _ = ‖WithLp.fst (gradient H z) - WithLp.fst (gradient H z')‖ := by
+      rw [grad_fst_eq h, grad_fst_eq h]
+    _ = ‖WithLp.fst (gradient H z - gradient H z')‖ := rfl
+    _ ≤ ‖gradient H z - gradient H z'‖ :=
+      WithLp.norm_fst_le (p := 2) E (gradient H z - gradient H z')
     _ ≤ _ := hl z z'
 
 theorem lip_grad_snd_of_lip (h : Differentiable ℝ H) (hl : LipschitzWith l (gradient H)) :
-    LipschitzWith l (fun (z : WithLp 2 (E × F)) ↦ grad_snd H z.1 z.2) := by
+    LipschitzWith l (fun (z : WithLp 2 (E × F)) ↦ grad_snd H (WithLp.fst z) (WithLp.snd z)) := by
   rw [lipschitzWith_iff_norm_sub_le] at *
   intro z z'
   calc
-    _ = ‖(gradient H z).2 - (gradient H z').2‖ := by rw [grad_snd_eq h, grad_snd_eq h]
-    _ = ‖(gradient H z - gradient H z').2‖ := rfl
-    _ ≤ ‖(gradient H z - gradient H z')‖ := snd_norm_le_prod_L2 _
+    _ = ‖WithLp.snd (gradient H z) - WithLp.snd (gradient H z')‖ := by
+      rw [grad_snd_eq h, grad_snd_eq h]
+    _ = ‖WithLp.snd (gradient H z - gradient H z')‖ := rfl
+    _ ≤ ‖gradient H z - gradient H z'‖ :=
+      WithLp.norm_snd_le (p := 2) E (gradient H z - gradient H z')
     _ ≤ _ := hl z z'
 
 end prod_grad
@@ -174,18 +185,31 @@ variable {H : (WithLp 2 (E × F)) → ℝ} {x0 : E} {y0 : F} {l : NNReal}
 
 instance Proper_Prod : ProperSpace (WithLp 2 (E × F)) where
   isCompact_closedBall := by
-    rintro ⟨x, y⟩ r
-    obtain h := IsCompact.prod (isCompact_closedBall x r) (isCompact_closedBall y r)
-    have {a b : ℝ} : a ≤ √(a ^ 2 + b ^ 2) := by apply Real.le_sqrt_of_sq_le; linarith [sq_nonneg b]
-    have hsub : @Metric.closedBall (WithLp 2 (E × F)) _ ⟨x, y⟩ r
-        ⊆ Metric.closedBall x r ×ˢ Metric.closedBall y r := by
-      rintro ⟨x', y'⟩ hball
-      rw [mem_prod]
-      simp only [mem_closedBall_iff_norm, WithLp.prod_norm_eq_of_L2] at *
-      constructor
-      · exact le_trans this hball
-      · exact le_trans this ((add_comm (‖x' - x‖ ^ 2) _) ▸ hball)
-    apply IsCompact.of_isClosed_subset h (@Metric.isClosed_ball (WithLp 2 (E × F)) _ _ _) hsub
+    intro z r
+    have hcomp : IsCompact (Metric.closedBall (WithLp.fst z) r ×ˢ
+        Metric.closedBall (WithLp.snd z) r) :=
+      (isCompact_closedBall (WithLp.fst z) r).prod
+        (isCompact_closedBall (WithLp.snd z) r)
+    have hcont : Continuous (fun p : E × F => WithLp.toLp 2 p) :=
+      (WithLp.prodContinuousLinearEquiv 2 ℝ E F).symm.continuous
+    have himg : IsCompact ((fun p : E × F => WithLp.toLp 2 p) ''
+        (Metric.closedBall (WithLp.fst z) r ×ˢ Metric.closedBall (WithLp.snd z) r)) :=
+      hcomp.image hcont
+    apply IsCompact.of_isClosed_subset himg Metric.isClosed_closedBall
+    rintro w hw
+    have hwnorm : ‖w - z‖ ≤ r := by
+      simpa only [Metric.mem_closedBall, dist_eq_norm] using hw
+    refine ⟨(WithLp.fst w, WithLp.snd w), ?_, rfl⟩
+    simp only [Set.mem_prod, Metric.mem_closedBall, dist_eq_norm]
+    constructor
+    · calc ‖WithLp.fst w - WithLp.fst z‖
+          = ‖WithLp.fst (w - z)‖ := by rw [WithLp.sub_fst]
+        _ ≤ ‖w - z‖ := WithLp.norm_fst_le (p := 2) E (w - z)
+        _ ≤ r := hwnorm
+    · calc ‖WithLp.snd w - WithLp.snd z‖
+          = ‖WithLp.snd (w - z)‖ := by rw [WithLp.sub_snd]
+        _ ≤ ‖w - z‖ := WithLp.norm_snd_le (p := 2) E (w - z)
+        _ ≤ r := hwnorm
 
 /--
   Assumption: f and g are lower semicontinuous, H is continuously differentiable
@@ -218,16 +242,17 @@ open BCD
 
 /- the notation z in BCD -/
 def BCD.z {self : BCD f g H l x0 y0} : ℕ → WithLp 2 (E × F) :=
-  fun n ↦ (WithLp.equiv 2 (E × F)).symm (self.x n, self.y n)
+  fun n ↦ WithLp.toLp 2 (self.x n, self.y n)
 
 /- the notation ψ in BCD -/
-def BCD.ψ {_ : BCD f g H l x0 y0} := fun z : WithLp 2 (E × F) ↦ f z.1 + g z.2 + H z
+def BCD.ψ {_ : BCD f g H l x0 y0} := fun z : WithLp 2 (E × F) ↦
+  f (WithLp.fst z) + g (WithLp.snd z) + H z
 
 variable {alg : BCD f g H l x0 y0}
 
 omit [ProperSpace E] [ProperSpace F] in
 lemma BCD.Hdiff {self : BCD f g H l x0 y0} : Differentiable ℝ H :=
-    self.conf.differentiable (Preorder.le_refl 1)
+    self.conf.differentiable one_ne_zero
 
 omit [InnerProductSpace ℝ E] [CompleteSpace E] [ProperSpace E]
   [InnerProductSpace ℝ F] [CompleteSpace F] [ProperSpace F] in
@@ -251,7 +276,8 @@ lemma BCD.dpos (γ : ℝ) (hγ : γ > 1) (dk: ∀ k, alg.d k = 1 / (γ * l)): �
 omit [InnerProductSpace ℝ E] [CompleteSpace E] [ProperSpace E]
   [InnerProductSpace ℝ F] [CompleteSpace F] [ProperSpace F] in
 private lemma sub_prod (x x1 : E) (y y1 : F) :
-  ((x, y) : WithLp 2 (E × F)) - (x1, y1) = (x - x1, y - y1) := rfl
+  WithLp.toLp 2 (x, y) - WithLp.toLp 2 (x1, y1) =
+    WithLp.toLp 2 (x - x1, y - y1) := rfl
 
 /- Define the A^k_x -/
 def BCD.A_kx k := (alg.c k)⁻¹ • (alg.x k - alg.x (k + 1)) - (grad_fst H (alg.y k) (alg.x k))
@@ -260,10 +286,10 @@ def BCD.A_kx k := (alg.c k)⁻¹ • (alg.x k - alg.x (k + 1)) - (grad_fst H (al
 def BCD.A_ky k := (alg.d k)⁻¹ • (alg.y k - alg.y (k + 1)) - (grad_snd H (alg.x (k + 1)) (alg.y k))
 
 /- Define the A^k = (A^k_x, A^k_y) -/
-def BCD.A_k (k : ℕ) : WithLp 2 (E × F) := (alg.A_kx k, alg.A_ky k)
+def BCD.A_k (k : ℕ) : WithLp 2 (E × F) := WithLp.toLp 2 (alg.A_kx k, alg.A_ky k)
 
 /- Define the gradient of A^k -/
-def BCD.subdiff k := alg.A_k k + gradient H (alg.x (k + 1), alg.y (k + 1))
+def BCD.subdiff k := alg.A_k k + gradient H (WithLp.toLp 2 (alg.x (k + 1), alg.y (k + 1)))
 
 end algorithm
 
@@ -288,14 +314,42 @@ theorem BCD.coordinate_lip {self : BCD f g H l x0 y0} : (∀ y, LipschitzWith l 
   · intro y
     rw [lipschitzWith_iff_norm_sub_le]
     intro x1 x2
-    obtain h := h (x1, y) (x2, y); simp [grad_fun_comp, grad_comp] at h
-    apply le_trans (fst_norm_le_prod_L2 _) at h
-    simp at h; rwa [sub_prod, sub_self, norm_prod_right_zero] at h;
-  intro x
-  rw [lipschitzWith_iff_norm_sub_le]
-  intro y1 y2; obtain h := h (x, y1) (x, y2)
-  simp [grad_fun_comp,grad_comp] at h
-  apply le_trans (snd_norm_le_prod_L2 _) at h
-  simp at h; rwa [sub_prod, sub_self, norm_prod_left_zero] at h;
+    have h' := h (WithLp.toLp 2 (x1, y)) (WithLp.toLp 2 (x2, y))
+    simp only [grad_fun_comp, grad_comp, WithLp.fst, WithLp.snd] at h'
+    have h₁ := WithLp.norm_fst_le (p := 2) E
+      (WithLp.toLp 2 (grad_fst H y x1, grad_snd H x1 y) -
+        WithLp.toLp 2 (grad_fst H y x2, grad_snd H x2 y))
+    have h₂ : ‖WithLp.toLp 2 (x1, y) - WithLp.toLp 2 (x2, y)‖ = ‖x1 - x2‖ := by
+      rw [← WithLp.toLp_sub]
+      simp [Prod.mk_sub_mk]
+    calc ‖grad_fst H y x1 - grad_fst H y x2‖
+        = ‖WithLp.fst (WithLp.toLp 2 (grad_fst H y x1, grad_snd H x1 y) -
+            WithLp.toLp 2 (grad_fst H y x2, grad_snd H x2 y))‖ := by
+            rw [WithLp.sub_fst]
+            simp [WithLp.toLp_fst]
+      _ ≤ ‖WithLp.toLp 2 (grad_fst H y x1, grad_snd H x1 y) -
+            WithLp.toLp 2 (grad_fst H y x2, grad_snd H x2 y)‖ := h₁
+      _ ≤ l * ‖WithLp.toLp 2 (x1, y) - WithLp.toLp 2 (x2, y)‖ := h'
+      _ = l * ‖x1 - x2‖ := by rw [h₂]
+  · intro x
+    rw [lipschitzWith_iff_norm_sub_le]
+    intro y1 y2
+    have h' := h (WithLp.toLp 2 (x, y1)) (WithLp.toLp 2 (x, y2))
+    simp only [grad_fun_comp, grad_comp, WithLp.fst, WithLp.snd] at h'
+    have h₁ := WithLp.norm_snd_le (p := 2) E
+      (WithLp.toLp 2 (grad_fst H y1 x, grad_snd H x y1) -
+        WithLp.toLp 2 (grad_fst H y2 x, grad_snd H x y2))
+    have h₂ : ‖WithLp.toLp 2 (x, y1) - WithLp.toLp 2 (x, y2)‖ = ‖y1 - y2‖ := by
+      rw [← WithLp.toLp_sub]
+      simp [Prod.mk_sub_mk]
+    calc ‖grad_snd H x y1 - grad_snd H x y2‖
+        = ‖WithLp.snd (WithLp.toLp 2 (grad_fst H y1 x, grad_snd H x y1) -
+            WithLp.toLp 2 (grad_fst H y2 x, grad_snd H x y2))‖ := by
+            rw [WithLp.sub_snd]
+            simp [WithLp.toLp_snd]
+      _ ≤ ‖WithLp.toLp 2 (grad_fst H y1 x, grad_snd H x y1) -
+            WithLp.toLp 2 (grad_fst H y2 x, grad_snd H x y2)‖ := h₁
+      _ ≤ l * ‖WithLp.toLp 2 (x, y1) - WithLp.toLp 2 (x, y2)‖ := h'
+      _ = l * ‖y1 - y2‖ := by rw [h₂]
 
 end Assumption

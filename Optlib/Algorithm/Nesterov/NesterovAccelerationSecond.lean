@@ -26,7 +26,7 @@ variable {f h : E → ℝ} {f' : E → E}
 
 open Set Real
 
-class Nesterov_second (f h : E → ℝ) (f' : E → E) (x0 : E) :=
+class Nesterov_second (f h : E → ℝ) (f' : E → E) (x0 : E) where
   (l : NNReal) (hl : l > (0 : ℝ)) (x y : ℕ → E) (z : ℕ+ → E) (t γ : ℕ → ℝ)
   (h₁ : ∀ x : E, HasGradientAt f (f' x) x) (convf: ConvexOn ℝ Set.univ f)
   (h₂ : LipschitzWith l f') (convh : ConvexOn ℝ univ h)
@@ -45,7 +45,7 @@ theorem Nesterov_second_convergence (minφ : IsMinOn (f + h) Set.univ xm):
     ∀ (k : ℕ), f (alg.x (k + 1)) + h (alg.x (k + 1)) - f xm - h xm ≤
       (alg.γ (k + 1)) ^ 2 / (2 * alg.t (k + 1)) * ‖x0 - xm‖ ^ 2 := by
   let φ := fun z : E ↦ f z + h z
-  have φdef : ∀ z : E, φ z = f z + h z := by simp
+  have φdef : ∀ z : E, φ z = f z + h z := by intro z; rfl
   have h1 : ∀ k : ℕ+, alg.γ k • (alg.y (k - 1) - alg.y k) - alg.t k • (f' (alg.z k))
       ∈ (SubderivAt (alg.t k • h) (alg.y k)) := by
     intro k; obtain h1 := alg.update2 k
@@ -61,11 +61,8 @@ theorem Nesterov_second_convergence (minφ : IsMinOn (f + h) Set.univ xm):
       rw [mul_div, mul_comm, ← mul_div, div_self, mul_one]
       linarith [(alg.γbound k).1]
     linarith [(alg.γbound k).1]
-    apply ConvexOn.smul
-    apply div_nonneg
-    linarith [(alg.tbound k).1]
-    linarith [(alg.γbound k).1]
-    exact alg.convh
+    refine ConvexOn.smul ?_ alg.convh
+    exact div_nonneg (le_of_lt (alg.tbound k).1) (le_of_lt (alg.γbound k).1)
   have hieq1 : ∀ w : E, ∀ k : ℕ+, (alg.t k) * h w ≥ (alg.t k) * h (alg.y k) + ⟪alg.γ k •
       (alg.y (k - 1) - alg.y k) - alg.t k • (f' (alg.z k)), w - (alg.y k)⟫ := by
     intro w k
@@ -83,14 +80,9 @@ theorem Nesterov_second_convergence (minφ : IsMinOn (f + h) Set.univ xm):
       obtain update3 := alg.update3 k
       simp [eq1] at update3
       rw [update3]
-    . push_neg at eq1
-      have pos : 1 - alg.γ k > 0 := by
-        apply lt_iff_le_and_ne.mpr
-        constructor
-        . linarith [(alg.γbound k).2]
-        . contrapose eq1
-          push_neg at *
-          linarith [eq1]
+    . have pos : 1 - alg.γ k > 0 := by
+        have hlt : alg.γ k < 1 := lt_of_le_of_ne (alg.γbound k).2 eq1
+        linarith
       specialize fall mem1 mem2 pos ((alg.γbound k).1) (by linarith)
       rw [← (alg.update3 k)] at fall
       apply fall
@@ -103,7 +95,7 @@ theorem Nesterov_second_convergence (minφ : IsMinOn (f + h) Set.univ xm):
      ⟪alg.γ k • (alg.y (k - 1) - alg.y k) - alg.t k • (f' (alg.z k)), w - (alg.y k)⟫ := by
     intro w k
     rw [← mul_div_right_comm, ← mul_div, ← mul_sub]
-    apply (mul_le_mul_right (bsc1 k)).mp
+    apply (mul_le_mul_iff_of_pos_right (bsc1 k)).mp
     rw [mul_comm, ← mul_assoc, div_mul, div_self, div_one]
     rw [mul_assoc]
     nth_rw 3 [mul_comm]
@@ -138,7 +130,7 @@ theorem Nesterov_second_convergence (minφ : IsMinOn (f + h) Set.univ xm):
         simp
         symm
         apply nm0
-      apply (mul_le_mul_right ax).mpr
+      apply (mul_le_mul_iff_of_pos_right ax).mpr
       have lc2 : alg.l / 2 > (0 : ℝ) := by linarith [alg.hl]
       have tc2 : (2 * alg.t ↑k) > 0 := by linarith [(alg.tbound k).1]
       rw [one_div]
@@ -185,15 +177,10 @@ theorem Nesterov_second_convergence (minφ : IsMinOn (f + h) Set.univ xm):
         simp only [add_le_add_iff_right]
         by_cases eq1 : alg.γ k = 1
         . simp [eq1]
-        . push_neg at eq1
-          have pos : 1 - alg.γ k > 0 := by
-            apply lt_iff_le_and_ne.mpr
-            constructor
-            . linarith [(alg.γbound k).2]
-            . contrapose eq1
-              push_neg at *
-              linarith [eq1]
-          apply (mul_le_mul_left pos).mpr
+        . have pos : 1 - alg.γ k > 0 := by
+            have hlt : alg.γ k < 1 := lt_of_le_of_ne (alg.γbound k).2 eq1
+            linarith
+          apply (mul_le_mul_iff_of_pos_left pos).mpr
           apply Convex_first_order_condition' (alg.h₁ (alg.z k)) alg.convf
           simp
           simp
@@ -227,7 +214,7 @@ theorem Nesterov_second_convergence (minφ : IsMinOn (f + h) Set.univ xm):
           + alg.γ ↑k ^ 2 / (2 * alg.t ↑k) * ‖alg.y ↑k - alg.y (↑k - 1)‖ ^ 2 := by
         simp
         have gpos : alg.γ k > 0 := by exact (alg.γbound k).1
-        apply (mul_le_mul_left gpos).mpr
+        apply (mul_le_mul_iff_of_pos_left gpos).mpr
         apply Convex_first_order_condition' (alg.h₁ (alg.z k)) alg.convf
         simp
         simp
@@ -312,12 +299,12 @@ theorem Nesterov_second_convergence (minφ : IsMinOn (f + h) Set.univ xm):
   have bound (k : ℕ) : alg.t (k + 1) / (alg.γ (k + 1) ^ 2) * (φ (alg.x (k + 1)) - φ xm)
       + 1 / 2 * ‖alg.y (k + 1) - xm‖ ^ 2 ≤
       alg.t 1 / (alg.γ 1 ^ 2) * (φ (alg.x 1) - φ xm) + 1 / 2 * ‖alg.y 1 - xm‖ ^ 2 := by
-    induction' k with k ik
-    . simp
-    have ine := decrease (Nat.toPNat' (k + 1))
-    simp only [Nat.toPNat'_coe, add_pos_iff, zero_lt_one, or_true, ↓reduceIte] at ine
-    apply le_trans ine
-    apply ik
+    induction k with
+    | zero => simp
+    | succ k ik =>
+        have ine := decrease (Nat.toPNat' (k + 1))
+        simp only [Nat.toPNat'_coe, add_pos_iff, zero_lt_one, or_true, ↓reduceIte] at ine
+        exact le_trans ine ik
   specialize hieqmajor 1
   intro k
   have ax : ∀ n : ℕ, alg.t (n + 1) / alg.γ (n + 1) ^ 2 > 0 := by
@@ -367,7 +354,7 @@ variable {f h : E → ℝ} {f' : E → E} {x0 : E}
 
 open Set Real PNat
 
-class Nesterov_second_fix_stepsize (f h: E → ℝ) (f' : E → E) (x0 : E) :=
+class Nesterov_second_fix_stepsize (f h: E → ℝ) (f' : E → E) (x0 : E) where
   (l : NNReal) (hl : l > (0 : ℝ)) (x y : ℕ → E) (z : ℕ+ → E) (t γ : ℕ → ℝ)
   (h₁ : ∀ x : E, HasGradientAt f (f' x) x) (convf: ConvexOn ℝ Set.univ f)
   (h₂ : LipschitzWith l f') (convh : ConvexOn ℝ univ h)
@@ -385,20 +372,21 @@ instance {f h : E → ℝ} {f' : E → E} {x0 : E} [p : Nesterov_second_fix_step
   convf := p.convf
   h₂ := p.h₂
   convh := p.convh
-  x := p.x; y := p.y; t := p.t; γ := p.γ;
+  x := p.x; y := p.y; z := p.z; t := p.t; γ := p.γ;
   oriy := p.oriy
   oriγ := by simp [p.γeq 1]; norm_num
   initial := p.initial
   cond := by
-    intro n; rw [p.teq n, p.teq (n + 1), p.γeq n, p.γeq (n + 1)]; field_simp [p.hl]
-    rw [← div_div, ← div_div, ← div_div]
-    repeat apply div_le_div_of_nonneg_right _ (by positivity)
-    rw [pow_two, ← mul_assoc, mul_div_assoc, div_self, mul_one]
-    · calc
-        _ = n ^ 2 + (2 : ℝ) * n := by ring_nf
-        _ ≤ 1 + (2 : ℝ) * n + n ^ 2 := by linarith
-        _ = (1 + n) ^ 2 := by rw [add_pow_two]; simp
-    · linarith
+    intro n
+    rw [p.teq n, p.teq (n + 1), p.γeq n, p.γeq (n + 1)]
+    have hn0 : (↑n : ℕ) ≠ 0 := PNat.ne_zero n
+    have hn1 : (↑n : ℕ) + 1 ≠ 0 := Nat.succ_ne_zero _
+    simp only [hn0, hn1, ite_false]
+    have hl : (p.l : ℝ) ≠ 0 := ne_of_gt p.hl
+    field_simp [hl]
+    push_cast
+    ring_nf
+    nlinarith
   tbound := by
     intro k; rw [p.teq k]; simp; exact p.hl
   hl := p.hl
@@ -442,8 +430,12 @@ theorem Nesterov_second_fix_stepsize_converge (minφ : IsMinOn (f + h) Set.univ 
       rw [h1, h2]; apply Nesterov_second_convergence minφ
     _ ≤ 2 * alg.l / (k + 2) ^ 2 * ‖x0 - xm‖ ^ 2 := by
       apply mul_le_mul_of_nonneg_right _ (sq_nonneg _)
-      rw [alg.γeq (k + 1), alg.teq (k + 1)]; field_simp
-      rw [pow_two, add_comm]; rw [add_assoc, one_add_one_eq_two, ← div_div]
-      apply le_of_eq; ring_nf
+      rw [alg.γeq (k + 1), alg.teq (k + 1)]
+      have hk : (k + 1 : ℕ) ≠ 0 := Nat.succ_ne_zero k
+      simp only [hk, ite_false]
+      field_simp
+      push_cast
+      ring_nf
+      linarith
 
 end Nesterov_second_fix_stepsize

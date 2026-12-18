@@ -31,8 +31,8 @@ lemma subdifferential_Graph' (f : E → ℝ) :
         use fun n => (u n, f (u n), v n)
         constructor
         · intro n; simp; exact (hv n).1
-        · apply Tendsto.prod_mk_nhds u_conv
-            (Tendsto.prod_mk_nhds fun_conv ((forall_and_right _ _).1 hv).2)
+        · apply Tendsto.prodMk_nhds u_conv
+            (Tendsto.prodMk_nhds fun_conv ((forall_and_right _ _).1 hv).2)
       · intro h
         simp [subdifferential_Graph, subdifferential]
         simp at h
@@ -68,7 +68,7 @@ theorem GraphOfSubgradientIsClosed {f : E → ℝ}
     exact this
   rw [nhds_prod_eq,Filter.tendsto_prod_iff'] at hconv;
   simp at hconv
-  exact Tendsto.prod_mk_nhds hconv.1 (Tendsto.prod_mk_nhds hf hconv.2)
+  exact Tendsto.prodMk_nhds hconv.1 (Tendsto.prodMk_nhds hf hconv.2)
 
 /- Definition of Φ_η, the family of desingularizing function -/
 def desingularizing_function (η : ℝ) := {φ : ℝ → ℝ | (ConcaveOn ℝ (Ico 0 η) φ) -- ∧ (∀ x ∈ Ioo 0 η, φ x > 0)
@@ -108,24 +108,26 @@ lemma desingularizing_function_is_nonneg (φ : ℝ → ℝ) (η : ℝ) (h : φ �
     obtain h_lag := exists_deriv_eq_slope φ hx₁ Cont_φ Diff_φ
     rcases h_lag with ⟨c, ⟨hc, hval⟩⟩
     use c, hc
-    field_simp [hval]
+    rw [hval]
+    rw [div_mul_cancel₀ _ (by linarith : x - 0 ≠ 0)]
+    ring
   choose y hy₁ hy₂ using hhh
-  simp [hy₂, h₂]; field_simp;
+  rw [hy₂, h₂, zero_add, sub_zero]
   rcases hy₁ with ⟨hy₁,hy₁'⟩
   have yleq: y < η := by linarith
-  exact h₅ y hy₁ yleq
+  exact mul_pos (h₅ y hy₁ yleq) hx₁
 
 -- Definition of KL property with specific desingularizing function
 def KL_point_with_reparameter (σ : E → ℝ) (u : E) (φ : ℝ → ℝ) : Prop :=
   ∃ η ∈ Ioi 0, ∃ s ∈ 𝓝 u, (φ ∈ desingularizing_function η) ∧  (∀ x ∈ s ∩
   {y ∈ active_domain σ | σ u < σ y ∧ σ y < σ u + η},
-  deriv φ (σ x - σ u) * (EMetric.infEdist 0 (subdifferential σ x)).toReal ≥ 1)
+  deriv φ (σ x - σ u) * (Metric.infEDist 0 (subdifferential σ x)).toReal ≥ 1)
 
 -- Definition of the KL property at one point
 def KL_point (f : E → ℝ) (u : E) : Prop :=
   ∃ η ∈ Ioi 0, ∃ s ∈ 𝓝 u, ∃ φ ∈ desingularizing_function η, ∀ x ∈ s ∩
   {y | f u < f y ∧ f y < f u + η},
-  (ENNReal.ofReal (deriv φ (f x - f u))) * (EMetric.infEdist 0 (subdifferential f x)) ≥ ENNReal.ofReal 1
+  (ENNReal.ofReal (deriv φ (f x - f u))) * (Metric.infEDist 0 (subdifferential f x)) ≥ ENNReal.ofReal 1
 
 -- Definition of the KL function
 def KL_function (f : E → ℝ) : Prop :=
@@ -139,7 +141,7 @@ def KL_function (f : E → ℝ) : Prop :=
 def KL_property_with_regularization (f : E → ℝ) (u' : E) (φ : ℝ → ℝ) : Prop :=
   ∃ η ∈ Ioi 0, ∃ s ∈ 𝓝 u', (φ ∈ desingularizing_function η) ∧
   (∀ x ∈ s ∩ {y ∈ active_domain f | f u' < f y ∧ f y < f u' + η},
-  (EMetric.infEdist 0 (subdifferential (λ u => φ (f u - f u')) x)).toReal ≥ 1)
+  (Metric.infEDist 0 (subdifferential (λ u => φ (f u - f u')) x)).toReal ≥ 1)
 
 -- deriv of function (fun t => c⁻¹ * t) is c⁻¹
 lemma deriv_of_const_mul_func (c : ℝ) (x : ℝ) : deriv (fun (t : ℝ) => c⁻¹ * t) x = c⁻¹ := by
@@ -165,10 +167,10 @@ lemma const_mul_special_concave : ∀ c > 0, (fun t => c⁻¹ * t) ∈ desingula
   have h₃: ContDiffOn ℝ 1 (fun t ↦ c⁻¹ * t) (Ioo 0 (c / 2)) := by
     rw [fun_smul_eq_mul]; apply ContDiff.contDiffOn; apply contDiff_const_smul
   have h₄: ContinuousAt (fun t ↦ c⁻¹ * t) 0 := by
-    rw [fun_smul_eq_mul]; apply (continuousAt_const_smul_iff₀ _).2
-    apply continuousAt_id; field_simp
-  have h₅: ∀ (x : ℝ), 0 < x → x < c / 2 → 0 < deriv (fun t ↦ c⁻¹ * t) x := by
-    intro x _ _; rw [deriv_of_const_mul_func]; field_simp; exact cpos
+    rw [fun_smul_eq_mul]
+    exact (continuousAt_const_smul_iff₀ (inv_ne_zero (ne_of_gt cpos))).2 continuousAt_id
+  have h₅: ∀ (x : ℝ), 0 < x → x < c / 2 → 0 < c := by
+    intro x _ _; exact cpos
   exact ⟨h₁, h₃, h₄, h₅⟩
 
 
@@ -195,23 +197,23 @@ lemma const_mul_edist_ge_one {c : ℝ} {ed : ENNReal} (hpos : c > 0)
     rw [hed']; refine ENNReal.mul_top ?h; simpa
   rw [this]; simp; push_neg at hed'
   calc
-    _ ≥ ENNReal.ofReal c⁻¹ * ENNReal.ofReal c := mul_le_mul_left' hed (ENNReal.ofReal c⁻¹)
+    _ ≥ ENNReal.ofReal c⁻¹ * ENNReal.ofReal c := mul_le_mul_right hed (ENNReal.ofReal c⁻¹)
     _ = ENNReal.ofReal 1 := by
       rw [← ENNReal.ofReal_mul]; field_simp; simp; exact le_of_lt hpos
 
 lemma edist_geq_const (h_noncrit : 0 ∉ subdifferential f x) :
   ∃ c > 0, ∀ u, ‖u - x‖ + ‖f u - f x‖ < c →
-  EMetric.infEdist 0 (subdifferential f u) ≥ ENNReal.ofReal c := by
+  Metric.infEDist 0 (subdifferential f u) ≥ ENNReal.ofReal c := by
     by_contra! hc
     have sqh: ∀ n : ℕ, ∃ u, ‖u - x‖ + ‖f u - f x‖ < 1 / (n + 1) ∧
-        (EMetric.infEdist 0 (subdifferential f u)) < ENNReal.ofReal (1 / (n + 1)) :=
+        (Metric.infEDist 0 (subdifferential f u)) < ENNReal.ofReal (1 / (n + 1)) :=
       fun n ↦ hc (1 / (n + 1)) (by simp; linarith)
     choose u hu using sqh
-    have inequ_fun : ∀ n, (EMetric.infEdist 0 (subdifferential f (u n))).toReal ≤ 1 / (n + 1) := by
+    have inequ_fun : ∀ n, (Metric.infEDist 0 (subdifferential f (u n))).toReal ≤ 1 / (n + 1) := by
       intro n
       apply (ENNReal.toReal_le_of_le_ofReal _ (le_of_lt (hu n).right))
       simp; linarith
-    have : Tendsto (fun n ↦ (EMetric.infEdist 0 (subdifferential f (u n))).toReal) atTop (𝓝 0) :=
+    have : Tendsto (fun n ↦ (Metric.infEDist 0 (subdifferential f (u n))).toReal) atTop (𝓝 0) :=
       squeeze_zero (by simp) inequ_fun tendsto_one_div_add_atTop_nhds_zero_nat
     have h_contra : 0 ∈ subdifferential f x := by
       have u_to_x : Tendsto u atTop (𝓝 x) := by
@@ -236,7 +238,7 @@ lemma edist_geq_const (h_noncrit : 0 ∉ subdifferential f x) :
         intro n
         rcases hu n with ⟨_,hu₂⟩
         have : ∃ vn ∈ subdifferential f (u n), edist 0 vn < 1 / (n + 1) := by
-          apply EMetric.infEdist_lt_iff.1
+          apply Metric.infEDist_lt_iff.1
           rw [← one_div_type_trans n]
           exact hu₂
         choose vn hvn using this
@@ -248,15 +250,14 @@ lemma edist_geq_const (h_noncrit : 0 ∉ subdifferential f x) :
         intro n
         exact (hv n).1
       have v_to_zero: Tendsto v atTop (𝓝 0) := by
-        rw [dist_zero_left] at hv
         have : Tendsto (fun n => ‖v n‖) atTop (𝓝 0) := by
           apply squeeze_zero (by simp) _ tendsto_one_div_add_atTop_nhds_zero_nat
           intro n
-          apply le_of_lt (hv n).right
+          simpa [dist_zero_left] using le_of_lt (hv n).right
         apply tendsto_zero_iff_norm_tendsto_zero.2 this
       show (x, 0) ∈ subdifferential_Graph f
       apply GraphOfSubgradientIsClosed v_in_subdiff
-        (Filter.Tendsto.prod_mk_nhds u_to_x v_to_zero) fu_to_fx
+        (Filter.Tendsto.prodMk_nhds u_to_x v_to_zero) fu_to_fx
     contradiction
 
 /-- Non-critical KL property is naturally true -/
@@ -295,10 +296,7 @@ lemma real_geq_ennreal_ofreal_geq {a b : ℝ} {c : ENNReal} (hgeq : a ≥ b) (ap
   rw [ha]
   simp
   push_neg at hctop
-  refine (ENNReal.mul_le_mul_right ?_ ?_).mpr ?_
-  · exact hc
-  · exact hctop
-  · exact ENNReal.ofReal_le_ofReal hgeq
+  exact mul_le_mul_left (ENNReal.ofReal_le_ofReal hgeq) c
 
 end aux_lemma_uniform_KL
 
@@ -323,12 +321,11 @@ variable [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 theorem uniformized_KL_property {f : E → ℝ} {Ω : Set E} (h_compact : IsCompact Ω)
     (h_Ω1 : ∀ x ∈ Ω, KL_point f x) (h_Ω2: is_constant_on f Ω) :
     ∃ ε ∈ Ioi 0, ∃ η ∈ Ioi 0, ∃ φ ∈ desingularizing_function η, ∀ u ∈ Ω , ∀ x ∈
-    {y : E | (EMetric.infEdist y Ω).toReal < ε} ∩ {y  | f u < f y ∧ f y < f u + η},
-    (ENNReal.ofReal (deriv φ (f x - f u))) * EMetric.infEdist 0 (subdifferential f x) ≥ 1 := by
+    {y : E | (Metric.infEDist y Ω).toReal < ε} ∩ {y  | f u < f y ∧ f y < f u + η},
+    (ENNReal.ofReal (deriv φ (f x - f u))) * Metric.infEDist 0 (subdifferential f x) ≥ 1 := by
     -- case : Ω = ∅
     by_cases h_nonempty : Ω = ∅
-    · push_neg at h_nonempty
-      use 1, (by simp), 1, (by simp), (fun t => 2⁻¹ * t)
+    · use 1, (by simp), 1, (by simp), (fun t => 2⁻¹ * t)
       constructor
       rw [← div_self]
       exact (const_mul_special_concave 2 (by simp))
@@ -336,11 +333,11 @@ theorem uniformized_KL_property {f : E → ℝ} {Ω : Set E} (h_compact : IsComp
       rw [h_nonempty]
       tauto
     -- case : Ω ≠ ∅
-    push_neg at h_nonempty
-    obtain ⟨μ, constant_value⟩ := exist_constant_value f h_Ω2 h_nonempty
+    have h_nonempty' : Ω.Nonempty := Set.nonempty_iff_ne_empty.mpr h_nonempty
+    obtain ⟨μ, constant_value⟩ := exist_constant_value f h_Ω2 h_nonempty'
     have : ∀ x ∈ Ω, ∃ η ∈ Ioi 0, ∃ (O : Set E) (_: IsOpen O) (_: x ∈ O),  ∃ φ ∈ desingularizing_function η,
       ∀ u ∈ O ∩ {y | f x < f y ∧ f y < f x + η},
-      (ENNReal.ofReal (deriv φ (f u - f x))) * EMetric.infEdist 0 (subdifferential f u) ≥ 1 := by
+      (ENNReal.ofReal (deriv φ (f u - f x))) * Metric.infEDist 0 (subdifferential f u) ≥ 1 := by
         intro x hx; simp [KL_point] at h_Ω1
         rcases h_Ω1 x hx with ⟨η, ⟨hη, ⟨s, ⟨hs, ⟨φ, hφ, h_Ω1⟩⟩⟩⟩⟩
         rcases mem_nhds_iff.1 hs with ⟨O, hO1, hO2, hO3⟩
@@ -374,9 +371,9 @@ theorem uniformized_KL_property {f : E → ℝ} {Ω : Set E} (h_compact : IsComp
       have : ⋃ i ∈ t, O i = ∅ := by simp [h]
       have  Ω_subset: Ω ⊆ ∅ := by rwa [this] at ht3
       have contra₁: Ω = ∅ := Set.subset_empty_iff.1 Ω_subset
-      have contra₂: Ω ≠ ∅ := Set.Nonempty.ne_empty h_nonempty
+      have contra₂: Ω ≠ ∅ := Set.Nonempty.ne_empty h_nonempty'
       contradiction
-    let φ_sum := ∑' x : ht2.toFinset, φ x
+    let φ_sum : ℝ → ℝ := fun c => ∑ x ∈ ht2.toFinset, φ x c
     have : ∃ η_min ∈ Ioi 0, ∀ x ∈ t, η x ≥ η_min := by
         have nonempty: (Finset.image η ht2.toFinset).Nonempty := by
           simpa using t_nonempty
@@ -405,14 +402,9 @@ theorem uniformized_KL_property {f : E → ℝ} {Ω : Set E} (h_compact : IsComp
         constructor
         apply convex_Ico
         intro x xpos y ypos a b apos bpos absum
-        simp [φ_sum]
-        have : ∀ d : ℝ, ∀ x : ℝ, d * ∑ c ∈ ht2.toFinset,
-            φ c x = ∑ c ∈ ht2.toFinset, d * (φ c x) := by
-          intro d x
-          let f c := φ c x
-          show d * ∑ c ∈ ht2.toFinset, f c = ∑ c ∈ ht2.toFinset, d * f c
-          rw [← Finset.tsum_subtype', ← Finset.tsum_subtype', ← tsum_mul_left]
-        rw [this a x, this b y, ← Finset.sum_add_distrib]
+        simp only [φ_sum, smul_eq_mul]
+        simp only [Finset.mul_sum]
+        rw [← Finset.sum_add_distrib]
         have : ∀ c ∈ t, (a * φ c x + b * φ c y) ≤ φ c (a * x + b * y) := by
           intro c hc
           simp at xpos ypos
@@ -458,7 +450,7 @@ theorem uniformized_KL_property {f : E → ℝ} {Ω : Set E} (h_compact : IsComp
         have : φ_sum = (fun c => ∑ x ∈ ht2.toFinset, φ x c) := by ext c; simp [φ_sum]
         rw [this]
         simp [φ_sum]
-        apply tendsto_finset_sum
+        apply tendsto_finsetSum
         intro c hc
         obtain cont := (hφ c (mem_t_in_Ω c hc)).2.2.2.1
         rw [ContinuousAt] at cont
@@ -468,7 +460,7 @@ theorem uniformized_KL_property {f : E → ℝ} {Ω : Set E} (h_compact : IsComp
         have : φ_sum = (fun c => ∑ x ∈ ht2.toFinset, φ x c) := by ext c; simp [φ_sum]
         rw [this]
         have : deriv (fun c ↦ ∑ x ∈ ht2.toFinset, φ x c) y = ∑ x ∈ ht2.toFinset, deriv (φ x) y := by
-          apply deriv_sum
+          apply deriv_fun_sum
           intro c hc
           have η_inequ: y < η c := by
             obtain := hmin c ((Set.Finite.mem_toFinset ht2).1 hc)
@@ -486,7 +478,7 @@ theorem uniformized_KL_property {f : E → ℝ} {Ω : Set E} (h_compact : IsComp
           exact hφ.2.2.2.2 y ypos this
         · exact t_nonempty
       exact ⟨h₁,h₃,h₄,h₅,h₆⟩
-    have uniform_ball: ∃ ε ∈ Ioi 0, {y| EMetric.infEdist y Ω < ENNReal.ofReal ε} ⊆ ⋃ x ∈ t, O x := by
+    have uniform_ball: ∃ ε ∈ Ioi 0, {y| Metric.infEDist y Ω < ENNReal.ofReal ε} ⊆ ⋃ x ∈ t, O x := by
         have union_open : IsOpen (⋃ x ∈ t, O x) := by
           have : ∀ x ∈ t, IsOpen (O x) := by
             intro x hx
@@ -497,15 +489,15 @@ theorem uniformized_KL_property {f : E → ℝ} {Ω : Set E} (h_compact : IsComp
         obtain res_thickening := IsCompact.exists_thickening_subset_open h_compact union_open ht3
         rcases res_thickening with ⟨ε, ⟨hε, h2⟩⟩
         use ε, hε
-        have : {y| EMetric.infEdist y Ω < ENNReal.ofReal ε} = Metric.thickening ε Ω := by
-          ext x; exact Metric.mem_thickening_iff_infEdist_lt
+        have : {y| Metric.infEDist y Ω < ENNReal.ofReal ε} = Metric.thickening ε Ω := by
+          ext x; exact Metric.mem_thickening_iff_infEDist_lt.symm
         rwa [this]
     choose ε uniform_ball using uniform_ball
-    have : {y| EMetric.infEdist y Ω < ENNReal.ofReal ε} = {y| (EMetric.infEdist y Ω).toReal < ε} := by
-      ext x; apply ENNReal.lt_ofReal_iff_toReal_lt (Metric.infEdist_ne_top h_nonempty)
+    have : {y| Metric.infEDist y Ω < ENNReal.ofReal ε} = {y| (Metric.infEDist y Ω).toReal < ε} := by
+      ext x; apply ENNReal.lt_ofReal_iff_toReal_lt (Metric.infEDist_ne_top h_nonempty')
     rw [this] at uniform_ball
     -- There exists one open set in the finite cover
-    have exist_one_ball: ∀ u ∈ {y| (EMetric.infEdist y Ω).toReal < ε}
+    have exist_one_ball: ∀ u ∈ {y| (Metric.infEDist y Ω).toReal < ε}
         ∩ {y |  μ < f y ∧ f y < μ + η_min},
       ∃ x ∈ t, u ∈ O x := by
       intro u hu
@@ -521,7 +513,7 @@ theorem uniformized_KL_property {f : E → ℝ} {Ω : Set E} (h_compact : IsComp
     rcases hu with ⟨_,hu2,hu3⟩
     -- rcases hu with ⟨_, ⟨hu21 , ⟨hu221, hu222⟩⟩⟩
     calc
-      _ ≥ (ENNReal.ofReal (deriv (φ ui) (f u - μ))) * EMetric.infEdist 0 (subdifferential f u) := by
+      _ ≥ (ENNReal.ofReal (deriv (φ ui) (f u - μ))) * Metric.infEDist 0 (subdifferential f u) := by
         have deriv_φ_pos: deriv φ_sum (f u - μ) > 0 := by
           simp [desingularizing_function] at h_special_concave
           obtain h_tmp := h_special_concave.2.2.2.2
@@ -532,7 +524,7 @@ theorem uniformized_KL_property {f : E → ℝ} {Ω : Set E} (h_compact : IsComp
         simp [φ_sum]
         have equ₁: deriv (fun c ↦ ∑ x ∈ ht2.toFinset, φ x c) (f u - μ) =
             ∑ x ∈ ht2.toFinset, deriv (φ x) (f u - μ) := by
-          apply deriv_sum
+          apply deriv_fun_sum
           intro c hc
           have σu_pos : f u - μ > 0 := by linarith [hu2]
           have η_inequ: (f u - μ) < η c := by
@@ -541,12 +533,7 @@ theorem uniformized_KL_property {f : E → ℝ} {Ω : Set E} (h_compact : IsComp
           specialize hφ c (mem_t_in_Ω c hc)
           obtain contdiff:= ContDiffOn.contDiffAt hφ.2.2.1 (Ioo_mem_nhds σu_pos η_inequ)
           apply ContDiffAt.differentiableAt contdiff (by simp)
-        have equ₂ : deriv (fun c ↦ ∑ x ∈ ht2.toFinset, φ x c) (f u - μ) =
-            deriv (∑ x ∈ ht2.toFinset, φ x) (f u - μ) := by
-          have : (fun c ↦ ∑ x ∈ ht2.toFinset, φ x c) = (∑ x ∈ ht2.toFinset, φ x) := by
-            ext c; exact Eq.symm (Finset.sum_apply c ht2.toFinset φ)
-          rw [this]
-        rw [← equ₂, equ₁]
+        rw [equ₁]
 
         -- have : (∑ x ∈ ht2.toFinset, deriv (φ x) (f u - μ)) ≥ deriv (φ ui) (f u - μ) := by
         let g x := deriv (φ x) (f u - μ)
@@ -579,15 +566,15 @@ theorem uniformized_KL_property {f : E → ℝ} {Ω : Set E} (h_compact : IsComp
 -- theorem uniformly_KL_property' {f : E → ℝ} {Ω : Set E} (h_compact : IsCompact Ω)
 --     (h_Ω1 : ∀ x ∈ Ω, KL_point f x) (h_Ω2: is_constant_on f Ω) :
 --     ∃ ε ∈ Ioi 0, ∃ η ∈ Ioi 0, ∃ φ ∈ desingularizing_function η, ∀ u ∈ Ω , ∀ x ∈
---     {y : E | (EMetric.infEdist y Ω).toReal < ε} ∩ {y | f u < f y ∧ f y < f u + η},
---     (Real.toEReal (deriv φ (f x - f u))) * (EMetric.infEdist 0 (subdifferential f x))
+--     {y : E | (Metric.infEDist y Ω).toReal < ε} ∩ {y | f u < f y ∧ f y < f u + η},
+--     (Real.toEReal (deriv φ (f x - f u))) * (Metric.infEDist 0 (subdifferential f x))
 --       ≥ Real.toEReal 1 := by
 
 --     obtain h := uniformly_KL_property h_compact h_Ω1 h_Ω2
 --     rcases h with ⟨ε, hε, η, hη, φ, hφ, h⟩
 --     use ε, hε, η, hη, φ, hφ
 --     intro u hu x hx
---     by_cases h_empty : EMetric.infEdist 0 (subdifferential f x) = ⊤
+--     by_cases h_empty : Metric.infEDist 0 (subdifferential f x) = ⊤
 --     · rw [h_empty]
 --       have hderiv: Real.toEReal (deriv φ (f x - f u)) > 0 := by sorry
 --       have hh: (Real.toEReal (deriv φ (f x - f u))) * (ENNReal.toEReal ⊤) = ⊤ := by
@@ -595,7 +582,7 @@ theorem uniformized_KL_property {f : E → ℝ} {Ω : Set E} (h_compact : IsComp
 --       rw [hh]
 --       simp
 --     · push_neg at h_empty
---       have h_not_bot: EMetric.infEdist 0 (subdifferential f x) ≠ ⊥ := by sorry
+--       have h_not_bot: Metric.infEDist 0 (subdifferential f x) ≠ ⊥ := by sorry
 --       sorry
---     -- by_cases h_empty : EMetric.infEdist 0 (subdifferential f x) = ∅
+--     -- by_cases h_empty : Metric.infEDist 0 (subdifferential f x) = ∅
 end uniformized_KL

@@ -14,11 +14,11 @@ noncomputable section
 open Set InnerProductSpace Topology Filter Bornology Metric Real
 
 variable {E₁ E₂ F : Type*}
-[NormedAddCommGroup E₁] [InnerProductSpace ℝ E₁] [FiniteDimensional ℝ E₁]
-[NormedAddCommGroup E₂] [InnerProductSpace ℝ E₂] [FiniteDimensional ℝ E₂]
-[NormedAddCommGroup F ] [InnerProductSpace ℝ F ] [FiniteDimensional ℝ F]
+variable [NormedAddCommGroup E₁] [InnerProductSpace ℝ E₁] [FiniteDimensional ℝ E₁]
+variable [NormedAddCommGroup E₂] [InnerProductSpace ℝ E₂] [FiniteDimensional ℝ E₂]
+variable [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
 
-variable(admm : ADMM E₁ E₂ F)
+variable (admm : ADMM E₁ E₂ F)
 
 namespace ADMM_Converge_Proof
 
@@ -88,9 +88,12 @@ lemma nonneg₁ [Setting E₁ E₂ F admm admm_kkt]: min τ (1 + τ - τ ^ 2) > 
 lemma nonneg₂ [Setting E₁ E₂ F admm admm_kkt]: min 1 (1 + 1 / τ - τ) > 0 := by
    rcases admm.htau with ⟨h1, _⟩
    have h2: 1 + 1/τ - τ > 0 := by
-      field_simp;rw [← sq]
       have h3 : 1 + τ - τ ^ 2 > 0 := nonneg_prime
-      linarith
+      have hmul : τ * (1 + 1/τ - τ) > 0 := by
+         convert h3 using 1
+         field_simp [ne_of_gt h1]
+         ring
+      exact (mul_pos_iff_of_pos_left h1).mp hmul
    apply lt_min one_pos h2
 
 lemma Φ₁_nonneg [Setting E₁ E₂ F admm admm_kkt]:
@@ -165,19 +168,22 @@ lemma Φ_is_nonneg [Setting E₁ E₂ F admm admm_kkt]: ∀ n : ℕ , Φ n ≥ 0
 
 lemma Φ_bd_above [Setting E₁ E₂ F admm admm_kkt]: ∃ C : ℝ, ∀ n : ℕ, Φ n < C := by
    let C := Max.max ((Φ 0) + 1) ((Φ 1) + 1); use C; intro n
-   induction' n with k h
-   ·  have : Φ 0 < (Φ 0) + 1 := by linarith
+   induction n with
+   | zero =>
+      have : Φ 0 < (Φ 0) + 1 := by linarith
       apply lt_max_iff.2
       left; exact this
-   ·  by_cases hh : k = 0
-      ·  rw [hh,zero_add]
+   | succ k h =>
+      by_cases hh : k = 0
+      ·  subst hh
          apply lt_max_iff.2
          right; linarith
-      ·  push_neg at hh
-         have k_pos : k > 0 := by apply Nat.pos_of_ne_zero hh
+      ·  have k_pos : k > 0 := Nat.pos_of_ne_zero hh
          have : (Φ) (k.toPNat k_pos) ≥ (Φ) ((k.toPNat k_pos ) + 1) := by
             apply Φ_is_monotone
-         have h' : Φ (k.toPNat k_pos) < C := by apply h
+         have h' : Φ (k.toPNat k_pos) < C := by
+            rw [show ((k.toPNat k_pos : ℕ+) : ℕ) = k by rfl]
+            exact h
          show Φ ((k.toPNat k_pos) + 1) < C
          linarith
 
@@ -317,9 +323,7 @@ lemma A₂e₂_isBounded' [Setting E₁ E₂ F admm admm_kkt]: ∃ (r : ℝ), (r
             exact h3; simp
 
    have h6: dist (A₂ (e₂ n)) 0 < √ (r_Φ / ρ) := by
-      rw[← sub_zero (A₂ (e₂ n))] at h5
-      rw[SeminormedAddGroup.dist_eq (A₂ (e₂ n)) 0]
-      exact h5
+      simpa only [dist_zero_right] using h5
 
    rw [← hr] at h6
    rw [← Metric.mem_ball] at h6
@@ -433,10 +437,7 @@ lemma A₁e₁_A₂e₂_isBounded'[Setting E₁ E₂ F admm admm_kkt] : ∃ (r :
       rw [max_assoc]; apply le_max_left
 
    have h6: dist (A₁ (e₁ n) + A₂ (e₂ n)) 0 < r := by
-      have h_n' := h_n n
-      rw[← sub_zero (A₁ (e₁ n) + A₂ (e₂ n))] at h_n'
-      rw[SeminormedAddGroup.dist_eq (A₁ (e₁ n) + A₂ (e₂ n)) 0]
-      exact h_n'
+      simpa only [dist_zero_right] using h_n n
 
    rw [← Metric.mem_ball] at h6; simp; simp at h6
    exact h6
@@ -481,9 +482,7 @@ lemma A₁e₁_isBounded' [Setting E₁ E₂ F admm admm_kkt]: ∃ (r : ℝ), ra
          _ = r := hr
 
    have h_dist : dist (A₁ (e₁ n)) 0 < r := by
-      rw[← sub_zero (A₁ (e₁ n))] at h_norm
-      rw[SeminormedAddGroup.dist_eq (A₁ (e₁ n)) 0]
-      exact h_norm
+      simpa only [dist_zero_right] using h_norm
 
    rw [← Metric.mem_ball] at h_dist
    apply h_dist
@@ -631,7 +630,7 @@ lemma admm_nhds_prod_eq [Setting E₁ E₂ F admm admm_kkt] : 𝓝 (x₁'' , x�
    rw[nhds_prod_eq,nhds_prod_eq]
 
 lemma hconverge [Setting E₁ E₂ F admm admm_kkt]  : Tendsto (fun n => (x₁ (φ n),  x₂ (φ n), y (φ n)))
-atTop (𝓝 x₁'' ×ˢ 𝓝 x₂'' ×ˢ 𝓝 y''):=by
+   atTop (𝓝 x₁'' ×ˢ 𝓝 x₂'' ×ˢ 𝓝 y'') := by
    have := (Subseq fullrank₁ fullrank₂).hconverge
    rw[admm_nhds_prod_eq] at this
    exact this
@@ -679,7 +678,8 @@ lemma Φ_Summable₁' [Setting E₁ E₂ F admm admm_kkt] :
    intro n
    let φ₀ := (fun i : ℕ => Φ i.succ)
    have : ∀ i ∈ Finset.range n , (φ₀ i)-(φ₀ (i+1)) = (Φ i.succ ) - (Φ (i.succ + 1)) := by
-      simp only [Finset.mem_range, Nat.succ_eq_add_one, implies_true]
+      intro i hi
+      simp [φ₀]
    have h : Finset.range n =Finset.range n := rfl
    rw[← Finset.sum_congr h this , Finset.sum_range_sub']
    simp only [φ₀]
@@ -701,7 +701,7 @@ lemma Φ_isSummable [Setting E₁ E₂ F admm admm_kkt] : Summable (fun n : ℕ 
 theorem summable_of_nonneg_of_le {β : Type*} {f : β → ℝ} {g : β → ℝ}
 (hg : ∀ (n : β), 0 ≤ g n) (hgf : ∀ (n : β), g n ≤ f n) (hf : Summable f) :
 Summable g:=by
-  rw[← NNReal.summable_mk]
+  rw[← NNReal.summable_mk hg]
   have f_ge_zero :∀ (n : β), 0 ≤ f n := by
    intro n
    apply le_trans (hg n) (hgf n)
@@ -709,8 +709,7 @@ Summable g:=by
    simp only [Subtype.mk_le_mk]
    apply hgf
   apply NNReal.summable_of_le this
-  rw[← NNReal.summable_coe]
-  exact hf
+  exact (NNReal.summable_mk (f := f) f_ge_zero).2 hf
 
 lemma Φ_inequ₁ [Setting E₁ E₂ F admm admm_kkt] (m : ℕ+):
       (min 1 (1 + 1 / τ - τ )) * ρ * ‖A₁ (e₁ (m+1)) + A₂ (e₂ (m+1))‖ ^ 2 ≤ Φ m - Φ (m + 1) := by
@@ -838,7 +837,7 @@ lemma Seq_converge_zero₃ [Setting E₁ E₂ F admm admm_kkt] : Tendsto (fun n 
 
 -- A₁ (e₁ (φ₁ n)) + A₂ (e₂ (φ₁ n)) → 0
 lemma sub_Seq_converge_zero₁ [Setting E₁ E₂ F admm admm_kkt] : Tendsto (fun n => A₁ (e₁ (φ₁ n)) + A₂ (e₂ (φ₁ n)))
-atTop (𝓝 0) := by
+   atTop (𝓝 0) := by
    apply Filter.tendsto_iff_seq_tendsto.1 Seq_converge_zero₁
    apply StrictMono.tendsto_atTop
    have : (fun n => (Int.toNat (φ₁ n))) = (fun n => (φ (n+1))) := by

@@ -107,13 +107,23 @@ lemma closed_conic_idp (s : Finset ℕ) (V : s → (EuclideanSpace ℝ (Fin n)))
   simp [cone']
   let M : Matrix s (Fin n) ℝ := fun i ↦ V i
   let f := fun x : s → ℝ ↦ Finset.sum univ (fun i => x i • V i)
-  let F := Matrix.mulVecLin Mᵀ
+  let F : (s → ℝ) →ₗ[ℝ] EuclideanSpace ℝ (Fin n) :=
+    (WithLp.linearEquiv (p := 2) (K := ℝ) (V := Fin n → ℝ)).symm.toLinearMap.comp
+      (Matrix.mulVecLin Mᵀ)
   have eq2 : f = F := by
-      simp [F]; ext x j; simp; apply Finset.sum_apply
+      ext x j
+      have h1 : (f x).ofLp j = ∑ i, x i * (V i).ofLp j := by
+        simp [f, WithLp.ofLp_sum, PiLp.smul_apply, Finset.sum_apply, mul_comm]
+      have h2 : (F x).ofLp j = ∑ i, x i * (V i).ofLp j := by
+        change (Mᵀ.mulVec x) j = _
+        simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply]
+        simp only [M]
+        rw [Finset.sum_congr rfl (fun i _ => mul_comm _ _)]
+      exact h1.trans h2.symm
   show IsClosed (f '' (quadrant' s))
   rw [eq2]
   have iscF : Continuous f := by
-    simp [f]; apply continuous_finset_sum
+    simp [f]; apply continuous_finsetSum
     intro i _
     let fi := fun x : s → ℝ ↦ x i • V i
     let g := fun x : s → ℝ ↦ x i
@@ -123,22 +133,34 @@ lemma closed_conic_idp (s : Finset ℕ) (V : s → (EuclideanSpace ℝ (Fin n)))
     · let h₁ := fun z : ℝ ↦ z
       let h₂ := fun _ : ℝ ↦ V i
       have eq3: h = fun z : ℝ ↦ (h₁ z) • (h₂ z) := by rfl
-      rw [eq3]; apply Continuous.smul
-      · simp [h₁]; apply continuous_id'
-      · simp [h₂]; apply continuous_const
+      rw [eq3]
+      exact continuous_id.smul continuous_const
     · simp [g]; apply continuous_apply
   rw [eq2] at iscF
   have isclosed : IsClosedMap F := by
     have injF : Function.Injective F := by
-      simp only [F]
-      show Function.Injective Mᵀ.mulVec
-      rw [Matrix.mulVec_injective_iff]; simp
-      apply idp
-    have closeEmbF: IsClosedEmbedding F := by
+      have hrow : LinearIndependent ℝ (fun i => (WithLp.ofLp (V i))) := by
+        exact LinearIndependent.map' idp
+          (WithLp.linearEquiv (p := 2) (K := ℝ) (V := Fin n → ℝ)).toLinearMap
+          (by
+            rw [LinearMap.ker_eq_bot]
+            exact (WithLp.linearEquiv (p := 2) (K := ℝ) (V := Fin n → ℝ)).injective)
+      have hinj : Function.Injective Mᵀ.mulVec := by
+        rw [Matrix.mulVec_injective_iff]
+        have hcol : Mᵀ.col = M.row := by
+          funext i j
+          rfl
+        rw [hcol]
+        simpa [M, Matrix.row] using hrow
+      intro x y h
+      apply hinj
+      apply (WithLp.linearEquiv (p := 2) (K := ℝ) (V := Fin n → ℝ)).symm.injective
+      exact h
+    have closeEmbF: Topology.IsClosedEmbedding F := by
       apply LinearMap.isClosedEmbedding_of_injective
       rw [LinearMap.ker_eq_bot]
       exact injF
-    apply IsClosedEmbedding.isClosedMap closeEmbF
+    apply Topology.IsClosedEmbedding.isClosedMap closeEmbF
   apply isclosed
   have domclosed : IsClosed (quadrant' s) := by
     let g := fun i : s ↦ {mu : s → ℝ | 0 ≤ mu i}

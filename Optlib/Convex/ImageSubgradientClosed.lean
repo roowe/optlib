@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Zichen Wang
 -/
 import Optlib.Function.Proximal
-import Mathlib.Topology.Instances.EReal
+import Mathlib.Topology.Instances.EReal.Lemmas
 
 open Set InnerProductSpace Topology Filter
 
@@ -421,8 +421,8 @@ def fx : ℕ → ℝ := fun _ => x
 lemma tendsto_cosnt_real_liminf : Tendsto (fx x) atTop (𝓝 x) := by
   apply tendsto_const_nhds
 
-def const_real_liminf : real_liminf := tendsto_real_liminf
-x (fx x) (tendsto_cosnt_real_liminf x)
+def const_real_liminf : real_liminf :=
+  tendsto_real_liminf x (fx x) (tendsto_cosnt_real_liminf x)
 
 lemma liminf_const_eq  : lim_inf (const_real_liminf x) = x := by
   apply liminf_eq

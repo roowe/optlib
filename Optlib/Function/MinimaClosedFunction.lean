@@ -6,7 +6,7 @@ Authors: Wanyi He
 import Mathlib.Analysis.Convex.Basic
 import Mathlib.Topology.MetricSpace.Basic
 import Mathlib.Topology.MetricSpace.Bounded
-import Mathlib.Topology.Semicontinuous
+import Mathlib.Topology.Semicontinuity.Basic
 import Mathlib.Topology.Sequences
 
 /-!
@@ -33,15 +33,11 @@ private lemma l0 {f : E → F}(y : F) (h : (f ⁻¹' Set.Iic y).Nonempty) :
       · exact Exists.intro x xeq
       · exact Exists.intro x xeq
   have h₁ : sInf {f x | x ∈ f ⁻¹' Set.Iic y} ≤ sInf {f x | x ∈ (f ⁻¹' Set.Iic y)ᶜ} := by
-    apply sInf_le_sInf_of_forall_exists_le
-    intro y' ynsub
-    rcases h with ⟨x', xsub⟩; use f x'
-    constructor
-    · exact ⟨x', xsub, rfl⟩
-    rcases ynsub with ⟨x, xnsub, xeq⟩
-    apply le_trans xsub (Eq.trans_ge xeq (le_of_lt _))
-    simp only [← Set.preimage_setOf_eq, ← Set.preimage_compl, Set.compl_Iic, Set.Ioi_def] at xnsub
-    assumption
+    apply le_sInf
+    rintro _ ⟨x, hx, rfl⟩
+    rcases h with ⟨x', hx'⟩
+    have hyx : y < f x := by simpa [Set.mem_compl_iff, Set.mem_preimage] using hx
+    exact le_trans (sInf_le ⟨x', hx', rfl⟩) (le_of_lt (lt_of_le_of_lt hx' hyx))
   calc
     sInf {f x | x ∈ f ⁻¹' Set.Iic y} =
       sInf {f x | x ∈ f ⁻¹' Set.Iic y} ⊓ sInf {f x | x ∈ (f ⁻¹' Set.Iic y)ᶜ} :=
@@ -82,7 +78,7 @@ theorem IsMinOn.of_isCompact_preimage (hf : LowerSemicontinuous f) {y : F}
     apply Tendsto.comp cfx (StrictMono.tendsto_atTop mono)
   have inepi : (x', sInf {f x | x ∈ (f ⁻¹' Set.Iic y)}) ∈ {p : E × F | f p.1 ≤ p.2} :=
     (IsClosed.isSeqClosed (LowerSemicontinuous.isClosed_epigraph hf))
-      (fun n => Eq.le (by rfl)) (Tendsto.prod_mk_nhds cxk cfxk)
+      (fun n => Eq.le (by rfl)) (Tendsto.prodMk_nhds cxk cfxk)
   use x'; intro xx _
   apply le_of_eq_of_le
   · apply le_antisymm inepi (sInf_le (Exists.intro x' ⟨xsub', rfl⟩))
@@ -114,9 +110,9 @@ section
 
 variable {𝕜 : Type _} {f : E → F}
 variable [AddCommMonoid E] [CompleteLinearOrder F]
-variable [LinearOrderedRing 𝕜] [DenselyOrdered 𝕜] [Module 𝕜 E]
+variable [Ring 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [DenselyOrdered 𝕜] [Module 𝕜 E]
 
-def strong_quasi (f : E → F) (𝕜 : Type _) [LinearOrderedRing 𝕜] [Module 𝕜 E] : Prop :=
+def strong_quasi (f : E → F) (𝕜 : Type _) [Ring 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [Module 𝕜 E] : Prop :=
   ∀ ⦃x⦄, ∀ ⦃y⦄, x ≠ y → ∀ ⦃a b : 𝕜⦄, 0 < a → 0 < b → a + b = 1
     → f ((a • x : E) + (b • y : E)) < max (f x) (f y)
 
@@ -129,10 +125,11 @@ theorem isMinOn_unique {x y : E} (hf' : strong_quasi f 𝕜)
   have eqone : a + (1 - a) = 1 := add_sub_cancel a 1
   have lta' : 0 < 1 - a := sub_pos_of_lt alt
   have h : f (a • x + (1 - a) • y) < f y := by
-    apply Eq.trans_gt (max_eq_right (hx trivial))
-    apply hf' neq lta lta' eqone
+    have hmax : max (f x) (f y) = f y := max_eq_right (hx trivial)
+    rw [← hmax]
+    exact hf' neq lta lta' eqone
   simp only [isMinOn_iff] at hy
   specialize hy (a • x + (1 - a) • y) trivial
-  apply not_le_of_lt h hy
+  exact (not_le_of_gt h) hy
 
 end

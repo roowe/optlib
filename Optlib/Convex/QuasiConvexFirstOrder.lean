@@ -35,7 +35,7 @@ theorem Quasiconvex_first_order_condition_right (h : HasFDerivAt f (f' x) x) (xs
   let ε := (f' x) (y - x) / (2 * ‖x-y‖)
   have εpos: 0 < ε := by
     apply div_pos H
-    exact Real.mul_pos two_pos h₃
+    exact mul_pos two_pos h₃
   specialize h₁ ε εpos
   rcases h₁ with ⟨δ, dpos, converge⟩
   let b1:= δ /(‖x - y‖)
@@ -70,10 +70,8 @@ theorem Quasiconvex_first_order_condition_right (h : HasFDerivAt f (f' x) x) (xs
     apply b_nonneg
   have x1nbhd: ‖x - x'‖ ≤ δ := by
     rw [h1, h2]
-    have h3: b * ‖x - y‖ ≤ b1 * ‖x - y‖:= by
-      rw [mul_le_mul_right]
-      apply min_le_left
-      exact h₃
+    have h3: b * ‖x - y‖ ≤ b1 * ‖x - y‖ :=
+      mul_le_mul_of_nonneg_right (min_le_left b1 1) (norm_nonneg _)
     have h4: b1 * ‖x - y‖= δ := by
       rw[div_mul_cancel₀]
       apply ne_of_gt h₃

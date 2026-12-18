@@ -15,10 +15,7 @@ open Set InnerProductSpace Topology Filter InnerProduct
 
 open scoped Pointwise
 
-variable {E₁ E₂ F : Type*}
-[NormedAddCommGroup E₁] [InnerProductSpace ℝ E₁] [FiniteDimensional ℝ E₁]
-[NormedAddCommGroup E₂] [InnerProductSpace ℝ E₂] [FiniteDimensional ℝ E₂]
-[NormedAddCommGroup F ] [InnerProductSpace ℝ F ] [FiniteDimensional ℝ F ]
+variable {E₁ E₂ F : Type*} [NormedAddCommGroup E₁] [InnerProductSpace ℝ E₁] [FiniteDimensional ℝ E₁] [NormedAddCommGroup E₂] [InnerProductSpace ℝ E₂] [FiniteDimensional ℝ E₂] [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
 
 variable (admm : ADMM E₁ E₂ F)
 
@@ -88,7 +85,7 @@ def υ [Setting E₁ E₂ F admm admm_kkt] : ℕ → F  :=
    fun n => (y n) + ((1 - τ) * ρ) • (A₁ (x₁ n) + A₂ (x₂ n) - b)
 
 def M [Setting E₁ E₂ F admm admm_kkt] : ℕ+ → ℝ  :=
-   fun n => ((1 - τ) * ρ) * (inner (A₂ ((x₂ n) - (x₂ n.natPred))) (A₁ (x₁ n.natPred) + A₂ (x₂ n.natPred) - b))
+   fun n => ((1 - τ) * ρ) * (inner ℝ (A₂ ((x₂ n) - (x₂ n.natPred))) (A₁ (x₁ n.natPred) + A₂ (x₂ n.natPred) - b))
 
 lemma f₁_continuous [Setting E₁ E₂ F admm admm_kkt]: ContinuousOn f₁ univ :=
    FiniteDimensionalConvexFunctionsContinous convex_univ isOpen_univ OptProblem.cf₁
@@ -190,6 +187,7 @@ lemma norm_covex1 [Setting E₁ E₂ F admm admm_kkt]:∀ n : ℕ+ ,
    have h2 : u ∘ g = f := by
       ext x
       simp only [Function.comp_apply]
+      rfl
    rw[← h2]
    have h3 : ⇑g ⁻¹' univ = univ := by
       simp only [preimage_univ]
@@ -224,6 +222,7 @@ lemma norm_covex2 [Setting E₁ E₂ F admm admm_kkt]:∀ n : ℕ+ ,
    have h2 : u ∘ g = f := by
       ext x
       simp only [Function.comp_apply]
+      rfl
    rw[← h2]
    have h3 : ⇑g ⁻¹' univ = univ := by
       simp only [preimage_univ]
@@ -281,9 +280,7 @@ lemma ADMM_iter_process₁'_eq3_2' [Setting E₁ E₂ F admm admm_kkt]: ∀ n : 
    rw[this]
    show HasGradientAt ((fun x => ⟪c , (A₁ x)⟫ + c₁)) (A₁† c) x
    rw[hasGradientAt_iff_hasFDerivAt]
-   apply HasFDerivAt.add_const _ c₁
-   show HasGradientAt ((fun x => ⟪c , (A₁ x)⟫)) (A₁† c) x
-   apply ADMM_iter_process₁'_eq3_2'_1
+   exact HasFDerivAt.add_const c₁ (ADMM_iter_process₁'_eq3_2'_1 c x).hasFDerivAt
 
 lemma inner_continuous1 [Setting E₁ E₂ F admm admm_kkt]:∀ n : ℕ+ ,
       ContinuousOn (fun x => ⟪y n.natPred , (A₁ x) + (A₂ (x₂ n.natPred)) - b⟫) univ:= by
@@ -326,7 +323,8 @@ lemma Gradient_of_quadratic_forms { α β : Type*}
       have := norm_nonneg (s - x)
       rwa[mul_nonneg_iff_right_nonneg_of_pos εpos]
    ·  use ε / ‖A‖ ^ 2
-      field_simp
+      constructor
+      · apply div_pos εpos (sq_pos_of_pos h)
       intro x hx
       have hzero : 0 < ‖A‖ ^ 2 := by apply sq_pos_of_pos h
       let t := x - s
@@ -343,9 +341,9 @@ lemma Gradient_of_quadratic_forms { α β : Type*}
          rw[real_inner_smul_left,ContinuousLinearMap.adjoint_inner_left]
          ring
       rw[this,real_inner_self_eq_norm_sq]
-      simp only [abs_pow, abs_norm, ge_iff_le]
+      rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
       calc
-         _ = ‖A (s - x)‖ ^ 2 := by
+         ‖A (x - s)‖ ^ 2 = ‖A (s - x)‖ ^ 2 := by
             rw[norm_comm]
          _ ≤ (‖A‖ * ‖s - x‖) ^ 2:= by
             rw[sq,sq,← mul_self_le_mul_self_iff]
@@ -367,7 +365,6 @@ lemma Gradient_of_quadratic_forms { α β : Type*}
                apply mul_le_mul_of_nonneg_left hx this
             _ = _ := by
                field_simp[hzero]
-               ring_nf
 
 #check add_sub
 lemma ADMM_iter_process₁'_eq3_3' [Setting E₁ E₂ F admm admm_kkt]: ∀ n : ℕ+ ,
@@ -559,9 +556,7 @@ lemma ADMM_iter_process₂'_eq3_2' [Setting E₁ E₂ F admm admm_kkt]: ∀ n : 
    rw[this]
    show HasGradientAt (fun x => ⟪c , (A₂ x)⟫ + c₁) (A₂† c) x
    rw[hasGradientAt_iff_hasFDerivAt]
-   apply HasFDerivAt.add_const _ c₁
-   show HasGradientAt ((fun x => ⟪c , (A₂ x)⟫)) (A₂† c) x
-   apply inner_gradient
+   exact HasFDerivAt.add_const c₁ (inner_gradient A₂ c x).hasFDerivAt
 
 lemma inner_continuous2 [Setting E₁ E₂ F admm admm_kkt]:∀ n : ℕ+ ,
       ContinuousOn (fun x => ⟪y n.natPred , (A₁ (x₁ n)) + (A₂ x) - b⟫) univ:= by
@@ -818,11 +813,9 @@ lemma Φ_isdescending_eq1 [Setting E₁ E₂ F admm admm_kkt]: ∀ n , A₁ (x�
    rw [smul_smul, mul_assoc]
    nth_rw 2 [← mul_assoc]
    have htau1 : τ⁻¹ * τ = 1:= by
-      refine inv_mul_cancel₀ ?h
-      linarith[admm.htau.1];
+      exact inv_mul_cancel₀ (ne_of_gt admm.htau.1)
    have hrho1 : ρ⁻¹ * ρ = 1:= by
-      refine inv_mul_cancel₀ ?h
-      linarith[admm.hrho];
+      exact inv_mul_cancel₀ (ne_of_gt admm.hrho)
    rw [htau1 , one_mul, hrho1, one_smul]
 
 lemma Φ_isdescending_eq2 [Setting E₁ E₂ F admm admm_kkt]: ∀ n , (1 / (τ * ρ)) • (y (n + 1) - y n)
@@ -851,27 +844,27 @@ lemma Φ_isdescending_eq3' [Setting E₁ E₂ F admm admm_kkt] : ∀ n : ℕ+ , 
    exact this
 
 lemma subgradientAt_mono_u [Setting E₁ E₂ F admm admm_kkt] : ∀ n : ℕ+,
-      (0 : ℝ) ≤ (inner (u (n) + A₁† y') (x₁ (n) - x₁')) := by
+      (0 : ℝ) ≤ (inner ℝ (u (n) + A₁† y') (x₁ (n) - x₁')) := by
    intro n
    calc
-      _= inner (u (n) - (- A₁† y')) (x₁ (n) - x₁') := by simp[v]
+      _= inner ℝ (u (n) - (- A₁† y')) (x₁ (n) - x₁') := by simp[v]
       _≥ (0 : ℝ) := by
          apply subgradientAt_mono
          apply u_inthesubgradient
          exact admm_kkt.h.subgrad₁
 
 lemma subgradientAt_mono_v [Setting E₁ E₂ F admm admm_kkt]: ∀ n : ℕ+,
-      (0 : ℝ) ≤ (inner (v (n) + A₂† y') (x₂ (n) - x₂')) := by
+      (0 : ℝ) ≤ (inner ℝ (v (n) + A₂† y') (x₂ (n) - x₂')) := by
    intro n
    calc
-      _= inner (v (n) - (- A₂† y')) (x₂ (n) - x₂') := by simp[v]
+      _= inner ℝ (v (n) - (- A₂† y')) (x₂ (n) - x₂') := by simp[v]
       _≥ (0 : ℝ) := by
          apply subgradientAt_mono
          apply v_inthesubgradient
          exact admm_kkt.h.subgrad₂
 
 lemma expended_u_gt_zero [Setting E₁ E₂ F admm admm_kkt]: ∀ n, (0 : ℝ) ≤
-      (inner ( -ey (n + 1) - ((1-τ) * ρ) • (A₁ (e₁ (n + 1)) + A₂ (e₂ (n + 1)))
+      (inner ℝ ( -ey (n + 1) - ((1-τ) * ρ) • (A₁ (e₁ (n + 1)) + A₂ (e₂ (n + 1)))
       - (ρ • (A₂ (x₂ (n) - x₂ (n+1))))) (A₁ (e₁ (n + 1)))):= by
    intro n
    let Ae1 := A₁ (e₁ (n + 1))
@@ -883,9 +876,9 @@ lemma expended_u_gt_zero [Setting E₁ E₂ F admm admm_kkt]: ∀ n, (0 : ℝ) �
    let x_diff := x₁ (n + 1) - x₁'
    let succ_n := Nat.toPNat' (n + 1)
    calc
-      _= inner (𝕜 := ℝ) block Ae1 := by rfl
-      _= inner (A₁† block) (e') := by rw [ContinuousLinearMap.adjoint_inner_left]
-      _= inner (u' + A₁† y') (x_diff) := by
+      _= inner ℝ block Ae1 := by rfl
+      _= inner ℝ (A₁† block) (e') := by rw [ContinuousLinearMap.adjoint_inner_left]
+      _= inner ℝ (u' + A₁† y') (x_diff) := by
          let block₁ := y (n + 1) + ((1-τ) * ρ) • (A₁ (e₁ (n + 1)) + A₂ (e₂ (n + 1))) + (ρ • (A₂ (x₂ (n) - x₂ (n+1))))
          have split_block : -block = block₁ - y' := by
             simp[block, block₁]
@@ -913,11 +906,11 @@ lemma expended_u_gt_zero [Setting E₁ E₂ F admm admm_kkt]: ∀ n, (0 : ℝ) �
          rw [← u'_eq, Aty'_eq, add_comm, sub_eq_add_neg]
          simp[e', x_diff]
          rfl
-      _= (inner (u (succ_n) + A₁† y') (x₁ (succ_n) - x₁')) := by rfl
+      _= (inner ℝ (u (succ_n) + A₁† y') (x₁ (succ_n) - x₁')) := by rfl
       _≥ 0 := by apply subgradientAt_mono_u
 
 lemma expended_v_gt_zero [Setting E₁ E₂ F admm admm_kkt]: ∀ n,
-      (inner ( -ey (n + 1) - ((1 - τ) * ρ) • ((A₁ (e₁ (n + 1))) + (A₂ (e₂ (n + 1)))))
+      (inner ℝ ( -ey (n + 1) - ((1 - τ) * ρ) • ((A₁ (e₁ (n + 1))) + (A₂ (e₂ (n + 1)))))
       (A₂ (e₂ (n + 1)))) ≥ (0 : ℝ) := by
    intro n
    let succ_n := Nat.toPNat' (n + 1)
@@ -928,24 +921,24 @@ lemma expended_v_gt_zero [Setting E₁ E₂ F admm admm_kkt]: ∀ n,
    let v_k_1 := v (succ_n)
    let x_diff := x₂ (succ_n) - x₂'
    calc
-   _ = inner ( -ey'- ((1 - τ) * ρ) • (A₁ e₁' + A₂ e₂')) (A₂ e₂') := by rfl
-   _ = inner (A₂† (-ey'- ((1 - τ) * ρ) • (A₁ e₁' + A₂ e₂'))) (e₂') := by rw [ContinuousLinearMap.adjoint_inner_left]
-   _ = inner (-A₂† (ey'+ ((1 - τ) * ρ) • (A₁ e₁' + A₂ e₂'))) (e₂') := by
+   _ = inner ℝ ( -ey'- ((1 - τ) * ρ) • (A₁ e₁' + A₂ e₂')) (A₂ e₂') := by rfl
+   _ = inner ℝ (A₂† (-ey'- ((1 - τ) * ρ) • (A₁ e₁' + A₂ e₂'))) (e₂') := by rw [ContinuousLinearMap.adjoint_inner_left]
+   _ = inner ℝ (-A₂† (ey'+ ((1 - τ) * ρ) • (A₁ e₁' + A₂ e₂'))) (e₂') := by
       rw [sub_eq_add_neg,← neg_add,A₂†.map_neg]
-   _ = inner (-A₂† (y_k_1 - y' + ((1 - τ) * ρ) • (A₁ e₁' + A₂ e₂'))) (e₂') := by
+   _ = inner ℝ (-A₂† (y_k_1 - y' + ((1 - τ) * ρ) • (A₁ e₁' + A₂ e₂'))) (e₂') := by
       have sub : ey' = y_k_1 - y' := by simp [ey', y_k_1] ;rfl
       rw [sub]
-   _ = inner (-A₂† (y_k_1 + ((1 - τ) * ρ) • (A₁ e₁' + A₂ e₂')) + A₂† y') (e₂') := by
+   _ = inner ℝ (-A₂† (y_k_1 + ((1 - τ) * ρ) • (A₁ e₁' + A₂ e₂')) + A₂† y') (e₂') := by
       rw [sub_eq_add_neg, add_comm y_k_1, add_assoc,A₂†.map_add]
       simp
-   _ = inner (v_k_1 + A₂† y') x_diff := rfl
+   _ = inner ℝ (v_k_1 + A₂† y') x_diff := rfl
    _ ≥ (0 : ℝ) := by apply subgradientAt_mono_v
 
 lemma starRingEnd_eq_R (x : ℝ) : (starRingEnd ℝ) x = x := rfl
 
-lemma expended_u_v_gt_zero [Setting E₁ E₂ F admm admm_kkt]: ∀ n , (inner (ey (n + 1)) (-(A₁ (e₁ (n + 1)) + A₂ (e₂ (n + 1)))))
+lemma expended_u_v_gt_zero [Setting E₁ E₂ F admm admm_kkt]: ∀ n , (inner ℝ (ey (n + 1)) (-(A₁ (e₁ (n + 1)) + A₂ (e₂ (n + 1)))))
       - (1 - τ) * ρ * ‖A₁ (e₁ (n+1)) + A₂ (e₂ (n+1))‖^2
-      + ρ * (inner (-A₂ (x₂ (n) - x₂ (n + 1))) (A₁ (e₁ (n + 1)))) ≥ 0 := by
+      + ρ * (inner ℝ (-A₂ (x₂ (n) - x₂ (n + 1))) (A₁ (e₁ (n + 1)))) ≥ 0 := by
    intro n
    let A_e_sum := (A₁ (e₁ (n + 1))) + A₂ (e₂ (n + 1))
    let A_x_sum := -A₂ (x₂ (n) - x₂ (n + 1))
@@ -953,14 +946,15 @@ lemma expended_u_v_gt_zero [Setting E₁ E₂ F admm admm_kkt]: ∀ n , (inner (
    let Ae1 := A₁ (e₁ (n + 1))
    let Ae2 := A₂ (e₂ (n + 1))
    calc
-   _ = inner ey' (-(A_e_sum)) - (1 - τ) * ρ * (inner A_e_sum A_e_sum)
-      + ρ * (inner (A_x_sum) (Ae1)) := by rw [norm_sq_eq_inner (𝕜:=ℝ) (A_e_sum)];rfl
-   _ = inner ey' (-(A_e_sum)) + inner (- ((1 - τ) * ρ) • A_e_sum) A_e_sum
-      + ρ * (inner A_x_sum Ae1) := by rw [smul_left,starRingEnd_eq_R];ring
-   _ = inner (-ey') A_e_sum + inner (- ((1 - τ) * ρ) • A_e_sum) A_e_sum
-      + ρ * (inner A_x_sum Ae1) := by
+   _ = inner ℝ ey' (-(A_e_sum)) - (1 - τ) * ρ * (inner ℝ A_e_sum A_e_sum)
+      + ρ * (inner ℝ (A_x_sum) (Ae1)) := by
+        rw [← real_inner_self_eq_norm_sq A_e_sum]
+   _ = inner ℝ ey' (-(A_e_sum)) + inner ℝ (- ((1 - τ) * ρ) • A_e_sum) A_e_sum
+      + ρ * (inner ℝ A_x_sum Ae1) := by rw [smul_left,starRingEnd_eq_R];ring
+   _ = inner ℝ (-ey') A_e_sum + inner ℝ (- ((1 - τ) * ρ) • A_e_sum) A_e_sum
+      + ρ * (inner ℝ A_x_sum Ae1) := by
       rw [inner_neg_right (𝕜 := ℝ), inner_neg_left (𝕜 := ℝ), inner_neg_left (𝕜 := ℝ)]
-   _ = inner (-ey' - ((1 - τ) * ρ) • A_e_sum) A_e_sum + ρ * (inner A_x_sum Ae1) := by
+   _ = inner ℝ (-ey' - ((1 - τ) * ρ) • A_e_sum) A_e_sum + ρ * (inner ℝ A_x_sum Ae1) := by
       rw [← add_left];ring_nf
       have sub: -ey' + (τ * ρ - ρ) • A_e_sum = -ey' - (-(τ * ρ) + ρ) • A_e_sum := by
          rw [← sub_eq_zero,sub_eq_add_neg]
@@ -975,16 +969,16 @@ lemma expended_u_v_gt_zero [Setting E₁ E₂ F admm admm_kkt]: ∀ n , (inner (
          rw [add_comm (-(τ * ρ)) ρ, ← add_assoc]
          rw [sub_eq_add_neg, add_assoc (τ * ρ) (-ρ) ρ, add_comm (-ρ) ρ, add_neg_cancel, add_zero, add_neg_cancel, zero_smul]
       rw [sub]
-   _ = inner (-ey' - ((1 - τ) * ρ) • A_e_sum) (Ae1 + Ae2) + ρ * (inner A_x_sum Ae1) := by rfl
-   _ = inner (-ey' - ((1 - τ) * ρ) • A_e_sum) Ae1 + inner (-ey' - ((1 - τ) * ρ) • A_e_sum) Ae2
-      + ρ * (inner A_x_sum Ae1) := by rw [inner_add_right]
-   _ = inner (-ey' - ((1 - τ) * ρ) • A_e_sum) Ae2
-      + inner (-ey' - ((1 - τ) * ρ) • A_e_sum + ρ • A_x_sum) Ae1 := by
+   _ = inner ℝ (-ey' - ((1 - τ) * ρ) • A_e_sum) (Ae1 + Ae2) + ρ * (inner ℝ A_x_sum Ae1) := by rfl
+   _ = inner ℝ (-ey' - ((1 - τ) * ρ) • A_e_sum) Ae1 + inner ℝ (-ey' - ((1 - τ) * ρ) • A_e_sum) Ae2
+      + ρ * (inner ℝ A_x_sum Ae1) := by rw [inner_add_right]
+   _ = inner ℝ (-ey' - ((1 - τ) * ρ) • A_e_sum) Ae2
+      + inner ℝ (-ey' - ((1 - τ) * ρ) • A_e_sum + ρ • A_x_sum) Ae1 := by
       rw [inner_add_left,add_assoc]
       rw [inner_smul_left A_x_sum Ae1 ρ, starRingEnd_eq_R, add_comm];ring
-   _ = (inner ( -ey (n + 1) - ((1 - τ) * ρ) • ((A₁ (e₁ (n + 1))) + (A₂ (e₂ (n + 1)))))
+   _ = (inner ℝ ( -ey (n + 1) - ((1 - τ) * ρ) • ((A₁ (e₁ (n + 1))) + (A₂ (e₂ (n + 1)))))
        (A₂ (e₂ (n + 1)))) +
-       (inner ( -ey (n + 1) - ((1-τ) * ρ) • (A₁ (e₁ (n + 1)) + A₂ (e₂ (n + 1))) - (ρ • (A₂ (x₂ (n) - x₂ (n+1)))))
+       (inner ℝ ( -ey (n + 1) - ((1-τ) * ρ) • (A₁ (e₁ (n + 1)) + A₂ (e₂ (n + 1))) - (ρ • (A₂ (x₂ (n) - x₂ (n+1)))))
        (A₁ (e₁ (n + 1)))) := by
          have sub : ρ • (A₂ (x₂ (n + 1)) - A₂ (x₂ (n))) = -1 • ρ • (A₂ (x₂ (n)) - A₂ (x₂ (n + 1))) := by
             rw [smul_comm,neg_one_smul,neg_sub]
@@ -997,9 +991,9 @@ lemma expended_u_v_gt_zero [Setting E₁ E₂ F admm admm_kkt]: ∀ n , (inner (
       apply expended_v_gt_zero
       apply expended_u_gt_zero
 
-lemma substitution1 [Setting E₁ E₂ F admm admm_kkt]: ∀ n , - ρ * (inner (A₂ (x₂ (n+1) - x₂ n)) (A₂ (e₂ (n+1))) ) = ρ * (inner (A₂ (x₂ n - x₂ (n+1))) (A₂ (e₂ (n+1))) ) := by
+lemma substitution1 [Setting E₁ E₂ F admm admm_kkt]: ∀ n , - ρ * (inner ℝ (A₂ (x₂ (n+1) - x₂ n)) (A₂ (e₂ (n+1))) ) = ρ * (inner ℝ (A₂ (x₂ n - x₂ (n+1))) (A₂ (e₂ (n+1))) ) := by
    intro n
-   rw [neg_mul (ρ) (inner (A₂ (x₂ (n+1) - x₂ n)) (A₂ (e₂ (n+1))))]
+   rw [neg_mul (ρ) (inner ℝ (A₂ (x₂ (n+1) - x₂ n)) (A₂ (e₂ (n+1))))]
    rw [← mul_neg]
    rw [← inner_neg_left (A₂ (x₂ (n+1) - x₂ n)) (A₂ (e₂ (n+1)))]
    rw [← map_neg A₂ (x₂ (n+1) - x₂ n)]
@@ -1010,66 +1004,66 @@ lemma substitution2 [Setting E₁ E₂ F admm admm_kkt]: ∀ n , A₁ (x₁ (n+1
    have h := Φ_isdescending_eq3 n
    simp [h]
 
-lemma Φ_isdescending_inequ1 [Setting E₁ E₂ F admm admm_kkt]: ∀ n , 1/(τ * ρ) * (inner (ey (n+1)) ((ey n)-(ey (n+1))))
+lemma Φ_isdescending_inequ1 [Setting E₁ E₂ F admm admm_kkt]: ∀ n , 1/(τ * ρ) * (inner ℝ (ey (n+1)) ((ey n)-(ey (n+1))))
       - (1-τ)*ρ*‖admm.A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b‖^2
-      + ρ * (inner (A₂ (x₂ (n+1) - x₂ n)) (A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b))
-      -ρ * (inner (A₂ (x₂ (n+1) - x₂ n)) (A₂ (e₂ (n+1))) ) ≥ 0 := by
+      + ρ * (inner ℝ (A₂ (x₂ (n+1) - x₂ n)) (A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b))
+      -ρ * (inner ℝ (A₂ (x₂ (n+1) - x₂ n)) (A₂ (e₂ (n+1))) ) ≥ 0 := by
    intro n
    let pm1 := 1 / (τ * ρ)
    let pm2 := (1 - τ) * ρ
-   have h1:  pm1 * (inner (ey (n+1)) ((ey n)-(ey (n+1))))
-      = (inner (ey (n + 1)) (-((A₁ (e₁ (n + 1))) + A₂ (e₂ (n + 1))))) := by
-      calc  pm1 * (inner (ey (n+1)) ((ey n)-(ey (n+1))))
-         _ = (inner (ey (n+1)) ( pm1 • ((ey n)-(ey (n+1))) )) := by
+   have h1:  pm1 * (inner ℝ (ey (n+1)) ((ey n)-(ey (n+1))))
+      = (inner ℝ (ey (n + 1)) (-((A₁ (e₁ (n + 1))) + A₂ (e₂ (n + 1))))) := by
+      calc  pm1 * (inner ℝ (ey (n+1)) ((ey n)-(ey (n+1))))
+         _ = (inner ℝ (ey (n+1)) ( pm1 • ((ey n)-(ey (n+1))) )) := by
             rw [← real_inner_smul_right (ey (n+1)) ((ey n)-(ey (n+1))) pm1]
-         _ = (inner (ey (n+1)) ( pm1 • -((ey (n+1))-(ey n)) )) := by
+         _ = (inner ℝ (ey (n+1)) ( pm1 • -((ey (n+1))-(ey n)) )) := by
             rw [← neg_sub (ey (n+1)) (ey n)]
-         _ = (inner (ey (n+1)) ( -(pm1 • ((ey (n+1))-(ey n))) )) := by
+         _ = (inner ℝ (ey (n+1)) ( -(pm1 • ((ey (n+1))-(ey n))) )) := by
             rw [smul_neg]
-         _ = (inner (ey (n+1)) ( -(A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b) )) := by
+         _ = (inner ℝ (ey (n+1)) ( -(A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b) )) := by
             rw [← Φ_isdescending_eq2, ← Φ_isdescending_eq1]
-         _ = (inner (ey (n+1)) (-(A₁ (e₁ (n+1)) + A₂ (e₂ (n+1))))) := by
+         _ = (inner ℝ (ey (n+1)) (-(A₁ (e₁ (n+1)) + A₂ (e₂ (n+1))))) := by
             rw [Φ_isdescending_eq3]
    have h2:  pm2*‖admm.A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b‖^2 = pm2*‖admm.A₁ (e₁ (n+1)) + A₂ (e₂ (n+1))‖^2 := by
       rw [Φ_isdescending_eq3]
-   have h3: ρ * (inner (A₂ (x₂ (n+1) - x₂ n)) (A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b)) -ρ * (inner (A₂ (x₂ (n+1) - x₂ n)) (A₂ (e₂ (n+1))) )
-   =  ρ * (inner (-A₂ (x₂ (n) - x₂ (n + 1))) (A₁ (e₁ (n+1)))) := by
-      calc ρ * (inner (A₂ (x₂ (n+1) - x₂ n)) (A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b))
-         -ρ * (inner (A₂ (x₂ (n+1) - x₂ n)) (A₂ (e₂ (n+1))) )
-         _ = ρ * (inner (- (A₂ (x₂ (n) - x₂ (n+1)))) (A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b))
-         - ρ * (inner (A₂ (x₂ (n+1) - x₂ n)) (A₂ (e₂ (n+1))) ) := by
+   have h3: ρ * (inner ℝ (A₂ (x₂ (n+1) - x₂ n)) (A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b)) -ρ * (inner ℝ (A₂ (x₂ (n+1) - x₂ n)) (A₂ (e₂ (n+1))) )
+   =  ρ * (inner ℝ (-A₂ (x₂ (n) - x₂ (n + 1))) (A₁ (e₁ (n+1)))) := by
+      calc ρ * (inner ℝ (A₂ (x₂ (n+1) - x₂ n)) (A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b))
+         -ρ * (inner ℝ (A₂ (x₂ (n+1) - x₂ n)) (A₂ (e₂ (n+1))) )
+         _ = ρ * (inner ℝ (- (A₂ (x₂ (n) - x₂ (n+1)))) (A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b))
+         - ρ * (inner ℝ (A₂ (x₂ (n+1) - x₂ n)) (A₂ (e₂ (n+1))) ) := by
             rw [← neg_sub (x₂ n) (x₂ (n+1))]
             rw [map_neg A₂ (x₂ (n) - x₂ (n+1))]
-         _ = - ρ * (inner (A₂ (x₂ (n) - x₂ (n+1))) (A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b))
-         - ρ * (inner (A₂ (x₂ (n+1) - x₂ n)) (A₂ (e₂ (n+1))) ) := by
+         _ = - ρ * (inner ℝ (A₂ (x₂ (n) - x₂ (n+1))) (A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b))
+         - ρ * (inner ℝ (A₂ (x₂ (n+1) - x₂ n)) (A₂ (e₂ (n+1))) ) := by
             rw [inner_neg_left (A₂ (x₂ (n) - x₂ (n+1))) (A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b)]
             simp
-         _ = - ρ * (inner (A₂ (x₂ (n) - x₂ (n+1))) (A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b))
-         + ρ * (inner (A₂ (x₂ n - x₂ (n+1))) (A₂ (e₂ (n+1))) ) := by
+         _ = - ρ * (inner ℝ (A₂ (x₂ (n) - x₂ (n+1))) (A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b))
+         + ρ * (inner ℝ (A₂ (x₂ n - x₂ (n+1))) (A₂ (e₂ (n+1))) ) := by
             rw [← substitution1]
             simp only [map_sub, neg_mul];rfl
-         _ = ρ * (inner (A₂ (x₂ n - x₂ (n+1))) (A₂ (e₂ (n+1))) )
-         - ρ * (inner (A₂ (x₂ (n) - x₂ (n+1))) (A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b)) := by
+         _ = ρ * (inner ℝ (A₂ (x₂ n - x₂ (n+1))) (A₂ (e₂ (n+1))) )
+         - ρ * (inner ℝ (A₂ (x₂ (n) - x₂ (n+1))) (A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b)) := by
             ring
-         _ = ρ * (inner (A₂ (x₂ (n) - x₂ (n+1))) (A₂ (e₂ (n+1)) - (A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b))):= by
+         _ = ρ * (inner ℝ (A₂ (x₂ (n) - x₂ (n+1))) (A₂ (e₂ (n+1)) - (A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b))):= by
             rw [← mul_sub]
             rw [← inner_sub_right (A₂ (x₂ (n) - x₂ (n+1))) (A₂ (e₂ (n+1))) ((A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b))]
-         _ = - ρ * (inner (A₂ (x₂ (n) - x₂ (n+1))) (A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b - A₂ (e₂ (n+1)))) := by
+         _ = - ρ * (inner ℝ (A₂ (x₂ (n) - x₂ (n+1))) (A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b - A₂ (e₂ (n+1)))) := by
             rw [← neg_sub (A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b) (A₂ (e₂ (n+1)))]
             rw [inner_neg_right]
             simp only [map_sub, mul_neg, neg_mul]
-         _ = - ρ * (inner (A₂ (x₂ (n) - x₂ (n+1))) (A₁ (e₁ (n+1)))) := by
+         _ = - ρ * (inner ℝ (A₂ (x₂ (n) - x₂ (n+1))) (A₁ (e₁ (n+1)))) := by
             rw [substitution2]
-         _ = ρ * (inner (-A₂ (x₂ (n) - x₂ (n + 1))) (A₁ (e₁ (n+1)))) := by
-            rw [neg_mul (ρ) (inner (A₂ (x₂ (n) - x₂ (n + 1))) (A₁ (e₁ (n+1))))]
+         _ = ρ * (inner ℝ (-A₂ (x₂ (n) - x₂ (n + 1))) (A₁ (e₁ (n+1)))) := by
+            rw [neg_mul (ρ) (inner ℝ (A₂ (x₂ (n) - x₂ (n + 1))) (A₁ (e₁ (n+1))))]
             rw [← mul_neg]
             rw [← inner_neg_left (A₂ (x₂ (n) - x₂ (n+1))) (A₁ (e₁ (n+1)))]
    rw [h1,h2]
-   have h4: (inner (ey (n + 1)) (-((A₁ (e₁ (n + 1))) + A₂ (e₂ (n + 1)))))
+   have h4: (inner ℝ (ey (n + 1)) (-((A₁ (e₁ (n + 1))) + A₂ (e₂ (n + 1)))))
    - pm2*‖admm.A₁ (e₁ (n+1)) + A₂ (e₂ (n+1))‖^2 +
-   (ρ * (inner (A₂ (x₂ (n+1) - x₂ n)) (A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b)) -ρ * (inner (A₂ (x₂ (n+1) - x₂ n)) (A₂ (e₂ (n+1))) )) = (inner (ey (n + 1)) (-((A₁ (e₁ (n + 1))) + A₂ (e₂ (n + 1)))))
+   (ρ * (inner ℝ (A₂ (x₂ (n+1) - x₂ n)) (A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b)) -ρ * (inner ℝ (A₂ (x₂ (n+1) - x₂ n)) (A₂ (e₂ (n+1))) )) = (inner ℝ (ey (n + 1)) (-((A₁ (e₁ (n + 1))) + A₂ (e₂ (n + 1)))))
    - pm2*‖admm.A₁ (e₁ (n+1)) + A₂ (e₂ (n+1))‖^2 +
-   ρ * (inner (A₂ (x₂ (n+1) - x₂ n)) (A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b)) -ρ * (inner (A₂ (x₂ (n+1) - x₂ n)) (A₂ (e₂ (n+1))) ) := by ring
+   ρ * (inner ℝ (A₂ (x₂ (n+1) - x₂ n)) (A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b)) -ρ * (inner ℝ (A₂ (x₂ (n+1) - x₂ n)) (A₂ (e₂ (n+1))) ) := by ring
    rw [← h4,h3]
    exact expended_u_v_gt_zero n
 
@@ -1081,14 +1075,14 @@ lemma A'υ_inthesubgradient [Setting E₁ E₂ F admm admm_kkt]: ∀ n : ℕ+ , 
    apply v_inthesubgradient
 
 lemma Φ_isdescending_inequ2 [Setting E₁ E₂ F admm admm_kkt]:∀ n : ℕ+ ,
-      inner ( - ( A₂† ( υ (n+1) - υ n ))) ((x₂ (n+1)) - (x₂ n)) ≥ ( 0 : ℝ ) := by
+      inner ℝ ( - ( A₂† ( υ (n+1) - υ n ))) ((x₂ (n+1)) - (x₂ n)) ≥ ( 0 : ℝ ) := by
    intro n
    let A₂T := A₂†
    let A₂υn := - (A₂T ((υ) n))
    let A₂υn1 := - (A₂T ((υ) (n+1)))
    have h1 : A₂υn ∈ SubderivAt f₂ (x₂ n) := by apply A'υ_inthesubgradient
    have h2 : A₂υn1 ∈ SubderivAt f₂ (x₂ (n+1)) := by apply A'υ_inthesubgradient (n+1)
-   have mono : inner (A₂υn1 - A₂υn) (x₂ (n+1) - x₂ n) ≥ (0:ℝ):= subgradientAt_mono h2 h1
+   have mono : inner ℝ (A₂υn1 - A₂υn) (x₂ (n+1) - x₂ n) ≥ (0:ℝ):= subgradientAt_mono h2 h1
    have h: -(A₂T ((υ (n+1)) - (υ n))) = A₂υn1 - A₂υn := by
       calc
          -(A₂T ((υ (n+1)) - (υ n))) = - (A₂T (υ (n+1)) - A₂T (υ n)) := by continuity
@@ -1098,7 +1092,7 @@ lemma Φ_isdescending_inequ2 [Setting E₁ E₂ F admm admm_kkt]:∀ n : ℕ+ ,
    rwa [h]
 
 lemma Φ_isdescending_inequ3 [Setting E₁ E₂ F admm admm_kkt]: ∀ n : ℕ+ ,
-      ρ * (inner (A₂ (x₂ (n+1) - x₂ n)) (A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b)) ≤ M (n+1) := by
+      ρ * (inner ℝ (A₂ (x₂ (n+1) - x₂ n)) (A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b)) ≤ M (n+1) := by
    intro n
    let A₂_x_diff := A₂ (x₂ (n+1) - x₂ n)
    let r_n := A₁ (x₁ n) + A₂ (x₂ n) - b
@@ -1107,15 +1101,15 @@ lemma Φ_isdescending_inequ3 [Setting E₁ E₂ F admm admm_kkt]: ∀ n : ℕ+ ,
    let y_diff := y (n+1) - y n
    let x_diff := x₂ (n+1) - x₂ n
    let A₂T := A₂†
-   have h: ρ * (inner A₂_x_diff r_n_1) =
-      M (n+1) + inner υ_diff A₂_x_diff := by
+   have h: ρ * (inner ℝ A₂_x_diff r_n_1) =
+      M (n+1) + inner ℝ υ_diff A₂_x_diff := by
          calc
-         ρ * (inner A₂_x_diff r_n_1) =
-         (1 - τ) * ρ * (inner A₂_x_diff r_n_1) + (τ * ρ) * (inner A₂_x_diff r_n_1) := by
+         ρ * (inner ℝ A₂_x_diff r_n_1) =
+         (1 - τ) * ρ * (inner ℝ A₂_x_diff r_n_1) + (τ * ρ) * (inner ℝ A₂_x_diff r_n_1) := by
             linarith
-         _= (1 - τ) * ρ * (inner A₂_x_diff r_n_1) + (inner A₂_x_diff ((τ * ρ) • r_n_1)) := by
+         _= (1 - τ) * ρ * (inner ℝ A₂_x_diff r_n_1) + (inner ℝ A₂_x_diff ((τ * ρ) • r_n_1)) := by
             rw [inner_smul_right]
-         _= (1 - τ) * ρ * (inner A₂_x_diff r_n_1) + (inner A₂_x_diff y_diff) := by
+         _= (1 - τ) * ρ * (inner ℝ A₂_x_diff r_n_1) + (inner ℝ A₂_x_diff y_diff) := by
             have : (τ * ρ) • r_n_1 = y_diff := by
                simp [r_n_1, y_diff]
                rw [Φ_isdescending_eq1, ← mul_smul, mul_div, mul_one, div_self, one_smul]
@@ -1125,23 +1119,23 @@ lemma Φ_isdescending_inequ3 [Setting E₁ E₂ F admm admm_kkt]: ∀ n : ℕ+ ,
                · linarith [admm.htau]
                · linarith [admm.hrho]
             rw [this]
-         _= (1 - τ) * ρ * (inner A₂_x_diff r_n) - (1 - τ) * ρ * (inner A₂_x_diff r_n)
-          + (1 - τ) * ρ * (inner A₂_x_diff r_n_1) + (inner A₂_x_diff y_diff) := by
-            rw [sub_self ((1 - τ) * ρ * (inner A₂_x_diff r_n)), zero_add]
-         _= M (n+1) - (1 - τ) * ρ * (inner A₂_x_diff r_n)
-          + (1 - τ) * ρ * (inner A₂_x_diff r_n_1) + (inner A₂_x_diff y_diff) := by
+         _= (1 - τ) * ρ * (inner ℝ A₂_x_diff r_n) - (1 - τ) * ρ * (inner ℝ A₂_x_diff r_n)
+          + (1 - τ) * ρ * (inner ℝ A₂_x_diff r_n_1) + (inner ℝ A₂_x_diff y_diff) := by
+            rw [sub_self ((1 - τ) * ρ * (inner ℝ A₂_x_diff r_n)), zero_add]
+         _= M (n+1) - (1 - τ) * ρ * (inner ℝ A₂_x_diff r_n)
+          + (1 - τ) * ρ * (inner ℝ A₂_x_diff r_n_1) + (inner ℝ A₂_x_diff y_diff) := by
             rw [M]; rfl
-         _= (1 - τ) * ρ * ((inner A₂_x_diff r_n_1) - (inner A₂_x_diff r_n)) +
-            M (n+1) + (inner A₂_x_diff y_diff) := by
+         _= (1 - τ) * ρ * ((inner ℝ A₂_x_diff r_n_1) - (inner ℝ A₂_x_diff r_n)) +
+            M (n+1) + (inner ℝ A₂_x_diff y_diff) := by
             ring
-         _= (1 - τ) * ρ * (inner A₂_x_diff (r_n_1 - r_n)) +
-            M (n+1) + (inner A₂_x_diff y_diff) := by
+         _= (1 - τ) * ρ * (inner ℝ A₂_x_diff (r_n_1 - r_n)) +
+            M (n+1) + (inner ℝ A₂_x_diff y_diff) := by
             rw [← inner_sub_right]
-         _= inner A₂_x_diff (((1 - τ) * ρ) • (r_n_1 - r_n)) +
-            M (n+1) + (inner A₂_x_diff y_diff) := by
+         _= inner ℝ A₂_x_diff (((1 - τ) * ρ) • (r_n_1 - r_n)) +
+            M (n+1) + (inner ℝ A₂_x_diff y_diff) := by
             rw [inner_smul_right]
-         _= inner A₂_x_diff (υ_diff - y_diff) +
-            M (n+1) + (inner A₂_x_diff y_diff) := by
+         _= inner ℝ A₂_x_diff (υ_diff - y_diff) +
+            M (n+1) + (inner ℝ A₂_x_diff y_diff) := by
             have : ((1 - τ) * ρ) • (r_n_1 - r_n) = υ_diff - y_diff := by
                rw [smul_sub]
                have h1: ((1 - τ) * ρ) • r_n_1 = υ (n+1) - y (n+1) := by
@@ -1150,15 +1144,15 @@ lemma Φ_isdescending_inequ3 [Setting E₁ E₂ F admm admm_kkt]: ∀ n : ℕ+ ,
                   rw [υ, add_sub_assoc, add_sub_left_comm, sub_self, add_zero]
                rw [h1, h2, sub_sub_eq_add_sub, sub_add_comm, add_sub_assoc, sub_add_comm, sub_add]
             rw [this]
-         _= M (n+1) + (inner A₂_x_diff υ_diff) := by
+         _= M (n+1) + (inner ℝ A₂_x_diff υ_diff) := by
             rw [inner_sub_right]
             ring
-         _= M (n+1) + (inner υ_diff A₂_x_diff) := by
+         _= M (n+1) + (inner ℝ υ_diff A₂_x_diff) := by
             rw [real_inner_comm]
-   have mono: (inner υ_diff A₂_x_diff) ≤ (0:ℝ) := by
+   have mono: (inner ℝ υ_diff A₂_x_diff) ≤ (0:ℝ) := by
       simp [υ_diff, A₂_x_diff]
       rw [← map_sub A₂]
-      have : ((inner υ_diff  A₂_x_diff):ℝ) = ((inner (A₂T υ_diff) x_diff):ℝ) := by
+      have : ((inner ℝ υ_diff  A₂_x_diff):ℝ) = ((inner ℝ (A₂T υ_diff) x_diff):ℝ) := by
          rw [ContinuousLinearMap.adjoint_inner_left]
       rw [this]
       apply neg_nonneg.1
@@ -1166,22 +1160,22 @@ lemma Φ_isdescending_inequ3 [Setting E₁ E₂ F admm admm_kkt]: ∀ n : ℕ+ ,
       apply Φ_isdescending_inequ2
    linarith
 
-lemma Φ_isdescending_inequ4 [Setting E₁ E₂ F admm admm_kkt]: ∀ n : ℕ+, 1 / (τ * ρ) * (inner (ey (n + 1)) ((ey n) - (ey (n + 1))))
+lemma Φ_isdescending_inequ4 [Setting E₁ E₂ F admm admm_kkt]: ∀ n : ℕ+, 1 / (τ * ρ) * (inner ℝ (ey (n + 1)) ((ey n) - (ey (n + 1))))
       - (1 - τ) * ρ * ‖A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b‖^2 + M (n + 1)
-      - ρ * (inner (A₂ (x₂ (n + 1) - x₂ n)) (A₂ (e₂ (n+1))) ) ≥ 0:= by
+      - ρ * (inner ℝ (A₂ (x₂ (n + 1) - x₂ n)) (A₂ (e₂ (n+1))) ) ≥ 0:= by
    intro n
-   let a := 1/(τ*ρ) * (inner (ey (n+1)) ((ey n)-(ey (n+1))))
+   let a := 1/(τ*ρ) * (inner ℝ (ey (n+1)) ((ey n)-(ey (n+1))))
       - (1-τ)*ρ*‖A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b‖^2
    let b0 := M (n+1)
-   let c := ρ * (inner (A₂ (x₂ (n+1) - x₂ n)) (A₂ (e₂ (n+1))) )
-   let d := ρ * (inner (A₂ (x₂ (n+1) - x₂ n)) (A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b))
+   let c := ρ * (inner ℝ (A₂ (x₂ (n+1) - x₂ n)) (A₂ (e₂ (n+1))) )
+   let d := ρ * (inner ℝ (A₂ (x₂ (n+1) - x₂ n)) (A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b))
    have dleqb: d ≤ b0 := by apply Φ_isdescending_inequ3
    have h : a + d - c ≥ 0 := by apply Φ_isdescending_inequ1
    have : a + b0 - c ≥ 0 := by linarith
    exact this
 
 lemma inner_eq_norm {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
-      (a₁ a₂ : X) : inner a₁ a₂ = 1/2 * (‖a₁‖^2 + ‖a₂‖^2 - ‖a₁- a₂‖^2) := by
+      (a₁ a₂ : X) : inner ℝ a₁ a₂ = 1/2 * (‖a₁‖^2 + ‖a₂‖^2 - ‖a₁- a₂‖^2) := by
    rw [norm_sub_sq (𝕜 := ℝ) a₁ a₂];ring_nf;
    rfl
 
@@ -1200,9 +1194,9 @@ lemma Φ_isdescending_eq2' [Setting E₁ E₂ F admm admm_kkt]:
 lemma Φ_isdescending_inequ5' [Setting E₁ E₂ F admm admm_kkt]: ∀ n : ℕ+,
       1 / (τ * ρ) * (‖ey n‖^2 - ‖ey (n+1)‖^2) - (2 - τ) * ρ * ‖A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b‖^2
       + 2 * (M (n+1)) - ρ * ‖A₂ (x₂ (n+1) - x₂ n)‖^2 - ρ * ‖A₂ (e₂ (n+1))‖^2 + ρ * ‖A₂ (e₂ n)‖ ^ 2
-      = 2 * (1 / (τ * ρ) * (inner (ey (n+1)) ((ey n)-(ey (n+1)))) -
+      = 2 * (1 / (τ * ρ) * (inner ℝ (ey (n+1)) ((ey n)-(ey (n+1)))) -
       (1 - τ) * ρ * ‖A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b‖^2
-      + M (n+1) - ρ * (inner (A₂ (x₂ (n+1) - x₂ n)) (A₂ (e₂ (n+1))))) := by
+      + M (n+1) - ρ * (inner ℝ (A₂ (x₂ (n+1) - x₂ n)) (A₂ (e₂ (n+1))))) := by
    intro n
    have h₄'' : ‖A₂ (x₂') - A₂ (x₂ n)‖ = ‖- (A₂ (x₂ n) - A₂ (x₂'))‖ := by simp only [neg_sub]
    have h₄' : ‖A₂ (x₂ (n+1) - x₂ n) - A₂ (e₂ (n+1))‖ = ‖A₂ (e₂ n)‖ := by rw [e₂]; rw[e₂]; simp only [map_sub,sub_sub_sub_cancel_left]; rw [h₄'', norm_neg]
@@ -1215,11 +1209,11 @@ lemma Φ_isdescending_inequ5' [Setting E₁ E₂ F admm admm_kkt]: ∀ n : ℕ+,
             have h4: |ρ| = ρ := by apply abs_eq_self.mpr h2
             rw [h3, h4]
    symm
-   calc 2 * (1/(τ*ρ) * (inner (ey (n+1)) ((ey n)-(ey (n+1)))) - (1-τ)*ρ*‖A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b‖^2 + M (n+1) - ρ * (inner (A₂ (x₂ (n+1) - x₂ n)) (A₂ (e₂ (n+1)))))
-      _ = 2 / (τ * ρ) * (inner (ey (n+1)) ((ey n)-(ey (n+1))))
+   calc 2 * (1/(τ*ρ) * (inner ℝ (ey (n+1)) ((ey n)-(ey (n+1)))) - (1-τ)*ρ*‖A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b‖^2 + M (n+1) - ρ * (inner ℝ (A₂ (x₂ (n+1) - x₂ n)) (A₂ (e₂ (n+1)))))
+      _ = 2 / (τ * ρ) * (inner ℝ (ey (n+1)) ((ey n)-(ey (n+1))))
       - 2 * (1-τ) * ρ * ‖A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b‖^2
       + 2 * M (n+1)
-      - 2 * ρ * (inner (A₂ (x₂ (n+1) - x₂ n)) (A₂ (e₂ (n+1)))) := by ring
+      - 2 * ρ * (inner ℝ (A₂ (x₂ (n+1) - x₂ n)) (A₂ (e₂ (n+1)))) := by ring
       _ = 2 / (τ * ρ) * (1 / 2 * (‖ey (n+1)‖^2 + ‖ey n‖^2 - ‖ey (n+1) - ey n‖^2)-‖ey (n+1)‖^2)
       - 2 * (1-τ) * ρ * ‖A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b‖^2
       + 2 * M (n+1)
@@ -1272,7 +1266,7 @@ lemma Φ_isdescending_inequ5 [Setting E₁ E₂ F admm admm_kkt]: ∀ n : ℕ+ ,
    · norm_num
    apply Φ_isdescending_inequ4 n
 
-lemma basic_inequ₁' (n : ℕ+) : 2 * inner (A₂ (x₂ (n+1) - x₂ n)) (A₁ (x₁ n) + A₂ (x₂ n) - b)
+lemma basic_inequ₁' (n : ℕ+) : 2 * inner ℝ (A₂ (x₂ (n+1) - x₂ n)) (A₁ (x₁ n) + A₂ (x₂ n) - b)
       ≤ ‖A₂ (x₂ n - x₂ (n + 1))‖ ^ 2 + ‖A₁ (x₁ n) + A₂ (x₂ n) - b‖ ^ 2 := by
    have norm_abs:
       ‖A₂ (x₂ n - x₂ (n+1))‖^2 = ‖A₂ (x₂ (n+1) - x₂ (n))‖^2:= by
@@ -1281,8 +1275,8 @@ lemma basic_inequ₁' (n : ℕ+) : 2 * inner (A₂ (x₂ (n+1) - x₂ n)) (A₁ 
       rw [this]
    rw [←sub_nonneg];
    have : ‖A₂ (x₂ n - x₂ (n+1))‖^2
-      + ‖A₁ (x₁ n) + A₂ (x₂ n) - b‖^2 - 2 * inner (A₂ (x₂ (n+1) - x₂ (n))) (A₁ (x₁ n) + A₂ (x₂ n) - b)
-      = ‖A₂ (x₂ n - x₂ (n+1))‖^2 - 2 * inner (A₂ (x₂ (n+1) - x₂ (n))) (A₁ (x₁ n) + A₂ (x₂ n) - b) + ‖A₁ (x₁ n) + A₂ (x₂ n) - b‖^2
+      + ‖A₁ (x₁ n) + A₂ (x₂ n) - b‖^2 - 2 * inner ℝ (A₂ (x₂ (n+1) - x₂ (n))) (A₁ (x₁ n) + A₂ (x₂ n) - b)
+      = ‖A₂ (x₂ n - x₂ (n+1))‖^2 - 2 * inner ℝ (A₂ (x₂ (n+1) - x₂ (n))) (A₁ (x₁ n) + A₂ (x₂ n) - b) + ‖A₁ (x₁ n) + A₂ (x₂ n) - b‖^2
       := by ring_nf
    rw [this, norm_abs, ← norm_sub_sq_real]
    apply pow_two_nonneg
@@ -1294,7 +1288,7 @@ lemma M_le [Setting E₁ E₂ F admm admm_kkt](n : ℕ+)(htau : 0 < τ ∧ τ �
          = (1 - τ) * ρ * (‖A₂ (x₂ n - x₂ (n + 1))‖ ^ 2
          + ‖A₁ (x₁ n) + A₂ (x₂ n) - b‖ ^ 2 ) := by ring
    rw [this]
-   have : 2 * M (n + 1) =  (1 - τ) * ρ * ( 2 * inner (A₂ (x₂ (n + 1) - x₂ (n)))
+   have : 2 * M (n + 1) =  (1 - τ) * ρ * ( 2 * inner ℝ (A₂ (x₂ (n + 1) - x₂ (n)))
          (A₁ (x₁ n) + A₂ (x₂ n) - b) ) := by
       dsimp [M]
       have : (n + 1).natPred = n := rfl
@@ -1375,7 +1369,7 @@ lemma Φ_isdescending_inequ6 [Setting E₁ E₂ F admm admm_kkt](htau : 0 < τ �
          + τ * ρ * ‖A₂ (x₂ (n+1) - x₂ n)‖^2) := by rfl
    exact res
 
-lemma basic_inequ₂ (n : ℕ+) : - 2 * inner (A₂ (x₂ (n+1) - x₂ n)) (A₁ (x₁ n) + A₂ (x₂ n) - b)
+lemma basic_inequ₂ (n : ℕ+) : - 2 * inner ℝ (A₂ (x₂ (n+1) - x₂ n)) (A₁ (x₁ n) + A₂ (x₂ n) - b)
       ≤ τ * ‖A₂ (x₂ (n+1) - x₂ n)‖^2 + 1 / τ * ‖A₁ (x₁ n) + A₂ (x₂ n) - b‖ ^ 2 := by
    rw [← sub_nonneg]
    have h : τ ≥ 0 := by
@@ -1399,7 +1393,8 @@ lemma basic_inequ₂ (n : ℕ+) : - 2 * inner (A₂ (x₂ (n+1) - x₂ n)) (A₁
       apply Real.sqrt_ne_zero'.mpr
       rcases admm.htau with ⟨h₁, _⟩
       assumption
-   have h3 : inner (𝕜 := ℝ) S1 S2 = inner (𝕜 := ℝ) (s1 • S1) (s1⁻¹ • S2) := by rw [inner_smul_left, inner_smul_right]; rw [← mul_assoc]; simp; rw [mul_inv_cancel₀, one_mul]; exact this
+   have h3 : inner ℝ S1 S2 = inner ℝ (s1 • S1) (s1⁻¹ • S2) := by
+      rw [real_inner_smul_left, real_inner_smul_right, ← mul_assoc, mul_inv_cancel₀ this, one_mul]
    rw [h1, h2, h3]
    have : ‖s1 • S1‖ ^ 2 + ‖s1⁻¹ • S2‖ ^ 2 - -2 * ⟪s1 • S1, s1⁻¹ • S2⟫_ℝ = ‖s1 • S1‖ ^ 2 + 2 * ⟪s1 • S1, s1⁻¹ • S2⟫_ℝ + ‖s1⁻¹ • S2‖ ^ 2 := by ring_nf
    rw [this, ←norm_add_sq_real]
@@ -1420,18 +1415,18 @@ lemma Φ_isdescending_inequ7 [Setting E₁ E₂ F admm admm_kkt](htau : 1 < τ )
    let c₁ := (1 - (1 / τ)) * ρ * ‖e_sum‖^2; let c₂ := (1 - (1 / τ)) * ρ * ‖e_sum_1‖^2
    let d₁ := (1 + τ - τ^2) * ρ * ‖A₂ x_diff‖^2; let d₂ := (1 + 1 / τ - τ) * ρ * ‖r_n_1‖^2
    have M_inequ : 2 * (M (n+1)) ≤ (τ^2 - τ) * ρ * ‖A₂ x_diff‖ ^ 2 + (1 - 1 / τ) * ρ * ‖r_n‖ ^ 2 := by
-      have h1: 2 * (M (n+1)) = (τ - 1) * ρ * (-2 * (inner (A₂ x_diff) (r_n))) := by
+      have h1: 2 * (M (n+1)) = (τ - 1) * ρ * (-2 * (inner ℝ (A₂ x_diff) (r_n))) := by
          calc
-            _= 2 * (1 - τ) * ρ *  (inner (A₂ x_diff) (r_n)) := by
+            _= 2 * (1 - τ) * ρ *  (inner ℝ (A₂ x_diff) (r_n)) := by
                dsimp [M,x_diff,r_n]
                have : (n + 1).natPred = n := rfl
                simp only [this]
                ring_nf
-            _= (τ - 1) * ρ * (-2 * (inner (A₂ x_diff) (r_n))) := by ring
+            _= (τ - 1) * ρ * (-2 * (inner ℝ (A₂ x_diff) (r_n))) := by ring
       rw [h1]
-      have h2: (τ - 1) * ρ * (-2 * (inner (A₂ x_diff) (r_n))) ≤ (τ - 1) * ρ * (τ * ‖A₂ x_diff‖^2
+      have h2: (τ - 1) * ρ * (-2 * (inner ℝ (A₂ x_diff) (r_n))) ≤ (τ - 1) * ρ * (τ * ‖A₂ x_diff‖^2
          + 1 / τ * ‖A₁ (x₁ n) + A₂ (x₂ n) - b‖^2) := by
-         have iequ: -2 * (inner (A₂ x_diff) (r_n)) ≤ τ * ‖A₂ x_diff‖^2 + (1/τ) * ‖r_n‖^2 := by
+         have iequ: -2 * (inner ℝ (A₂ x_diff) (r_n)) ≤ τ * ‖A₂ x_diff‖^2 + (1/τ) * ‖r_n‖^2 := by
             simp only [x_diff, r_n]; apply basic_inequ₂
          have cpos: (τ - 1) * ρ ≥ 0 := by
             apply mul_nonneg_iff.2
@@ -1478,13 +1473,13 @@ lemma τ_min1_1 [Setting E₁ E₂ F admm admm_kkt] (h: 0 < τ ∧ τ ≤ 1) : m
    rcases h with ⟨h1, h2⟩
    apply min_eq_left
    have h3: τ ^ 2 ≤ 1 := by
-      apply pow_le_one;linarith;linarith
+      exact pow_le_one₀ (le_of_lt h1) h2
    linarith
 
 lemma τ_min1_2 [Setting E₁ E₂ F admm admm_kkt] (h: τ > 1 ) : min τ (1 + τ - τ ^ 2) = 1 + τ - τ ^ 2 := by
    apply min_eq_right
    have : 1 < τ ^ 2 := by
-      apply one_lt_pow;exact h;linarith
+      exact one_lt_pow₀ h (by norm_num)
    linarith
 
 lemma τ_min2_1 [Setting E₁ E₂ F admm admm_kkt] (h: 0 < τ ∧ τ ≤ 1) : min 1 (1 + 1 / τ - τ ) = 1 := by
@@ -1503,7 +1498,8 @@ lemma τ_min2_2 [Setting E₁ E₂ F admm admm_kkt] (h: τ > 1 ) : min 1 (1 + 1 
    calc
       _ > 1 := h
       _ > 1 / τ := by
-         rw [one_div, ← inv_one];apply inv_lt_inv_of_lt;linarith;exact h
+         rw [one_div, ← inv_one]
+         exact (inv_lt_inv₀ (by linarith) zero_lt_one).2 h
    linarith
 
 lemma τ_min3_1 [Setting E₁ E₂ F admm admm_kkt] (h: 0 < τ ∧ τ ≤ 1) : max (1 - τ) (1 - 1 / τ) = 1 - τ := by
@@ -1522,7 +1518,8 @@ lemma τ_min3_2 [Setting E₁ E₂ F admm admm_kkt] (h: τ > 1) : max (1 - τ) (
    calc
       _ > 1 := h
       _ > 1 / τ := by
-         rw [one_div, ← inv_one];apply inv_lt_inv_of_lt;linarith;exact h
+         rw [one_div, ← inv_one]
+         exact (inv_lt_inv₀ (by linarith) zero_lt_one).2 h
    linarith
 
 lemma Φ_isdescending [Setting E₁ E₂ F admm admm_kkt]: ∀ n : ℕ+, (Φ n ) - (Φ (n + 1) ) ≥ (min τ (1 + τ - τ ^ 2) )* ρ

@@ -5,10 +5,10 @@ Authors: Shengyang Xu, Chenyi Li
 -/
 import Mathlib.Analysis.Convex.Cone.Basic
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
-import Mathlib.Analysis.NormedSpace.HahnBanach.Separation
+import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Data.Matrix.Rank
-import Mathlib.LinearAlgebra.FiniteDimensional
+import Mathlib.LinearAlgebra.Matrix.Rank
+import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Optlib.Differential.Calculation
 import Optlib.Convex.ClosedCone
 
@@ -55,9 +55,9 @@ lemma polyhedra_iff_cone {σ : Finset ℕ} : ∀ (b : ℕ → EuclideanSpace ℝ
       simp [ht]; specialize cpos i ht; exact cpos; simp [ht]
     rw [h]
     let f : ℕ → EuclideanSpace ℝ (Fin n) := fun i ↦ (c1 i) • (b i)
-    have htt : ∑ x in σ.attach, f x = Finset.sum (attach σ) fun x => (c1 x • b x) := by simp [f]
+    have htt : ∑ x ∈ σ.attach, f x = Finset.sum (attach σ) fun x => (c1 x • b x) := by simp [f]
     have h1 : ∀ i : σ, c1 i • b i = c i • b i := by intro i; simp [c1]
-    have ht : ∑ x in σ.attach, f x = Finset.sum (attach σ) fun x => (c x • b x) := by
+    have ht : ∑ x ∈ σ.attach, f x = Finset.sum (attach σ) fun x => (c x • b x) := by
       rw [← htt]; apply Finset.sum_congr; simp
       intro i _; simp [f, c1]
     nth_rw 1 [Finset.sum_attach] at htt
@@ -67,7 +67,7 @@ lemma polyhedra_iff_cone {σ : Finset ℕ} : ∀ (b : ℕ → EuclideanSpace ℝ
   use c1; constructor
   · intro i _; exact cpos i
   let f : ℕ → EuclideanSpace ℝ (Fin n) := fun i ↦ (c i) • (b i)
-  have : ∑ x in σ.attach, f x = Finset.sum (attach σ) fun x => (c x • b x) := by simp [f]
+  have : ∑ x ∈ σ.attach, f x = Finset.sum (attach σ) fun x => (c x • b x) := by simp [f]
   rw [← h]; simp [c1]; rw [← this, Finset.sum_attach]
 
 private lemma leq_tendsto_zero {a x : ℝ} (ha : a < 0) (h : ∀ t > 0, t * x > a) : 0 ≤ x := by
@@ -109,7 +109,8 @@ private lemma shift_sum (τ : Finset ℕ) (m : ℕ) (f : ℕ → EuclideanSpace 
   rw [Finset.sum_attach, Finset.sum_attach, Finset.sum_image aux, eq]; simp
 
 private lemma shift_not_in (τ : Finset ℕ) (m : ℕ) (hm : ∀ i : τ, i < m): m ∉ τ := by
-  contrapose hm; simp; simp at hm; use m
+  intro h
+  exact (lt_irrefl m) (hm ⟨m, h⟩)
 
 private lemma mem_lt_m {m i : ℕ} {σ τ : Finset ℕ} (he : (τ ∪ σ).Nonempty)
     (hm : m = (Finset.max' (τ ∪ σ) he).succ) : (i ∈ (τ ∪ σ)) → (i < m) := by
@@ -122,7 +123,7 @@ private lemma exist_of_mem_shift {x m : ℕ} {τ : Finset ℕ}:
 
 private lemma s_inter_t1_empty {m : ℕ} {σ τ : Finset ℕ} (he : (τ ∪ σ).Nonempty)
     (hm : m = (Finset.max' (τ ∪ σ) he).succ) : σ ∩ (Finset.image (fun x => x + m) τ) = ∅ := by
-  by_contra neq; push_neg at neq; rw [← Finset.nonempty_iff_ne_empty] at neq
+  by_contra neq; push_neg at neq
   rcases neq with ⟨x, xin⟩
   absurd Finset.mem_of_mem_inter_left xin
   apply shift_not_in; intro i
@@ -133,7 +134,7 @@ private lemma s_inter_t1_empty {m : ℕ} {σ τ : Finset ℕ} (he : (τ ∪ σ).
 
 private lemma s_inter_t2_empty {m : ℕ} {σ τ : Finset ℕ} (he : (τ ∪ σ).Nonempty)
     (hm : m = (Finset.max' (τ ∪ σ) he).succ) : σ ∩ (Finset.image (fun x => x + 2 * m) τ) = ∅ := by
-  by_contra neq; push_neg at neq; rw [← Finset.nonempty_iff_ne_empty] at neq
+  by_contra neq; push_neg at neq
   rcases neq with ⟨x, xin⟩
   absurd Finset.mem_of_mem_inter_left xin
   apply shift_not_in; intro i
@@ -146,7 +147,7 @@ private lemma s_inter_t2_empty {m : ℕ} {σ τ : Finset ℕ} (he : (τ ∪ σ).
 private lemma t1_inter_t2_empty {m : ℕ} {σ τ : Finset ℕ} (he : (τ ∪ σ).Nonempty)
     (hm : m = (Finset.max' (τ ∪ σ) he).succ) :
     (Finset.image (fun x => x + m) τ) ∩ (Finset.image (fun x => x + 2 * m) τ) = ∅ := by
-  by_contra neq; push_neg at neq; rw [← Finset.nonempty_iff_ne_empty] at neq
+  by_contra neq; push_neg at neq
   rcases neq with ⟨x, xin⟩
   absurd Finset.mem_of_mem_inter_left xin
   apply shift_not_in; intro i
@@ -162,12 +163,17 @@ lemma general_polyhedra_is_polyhedra_empty (τ σ : Finset ℕ) (he : ¬(τ ∪ 
     ∃ μ c, {z | ∃ (lam : τ → ℝ), ∃ (mu : σ → ℝ), (∀ i, 0 ≤ mu i) ∧ z =
     Finset.sum univ (fun i ↦ lam i • a i) + Finset.sum univ (fun i ↦ mu i • b i)} =
     cone μ c := by
-  simp at he; rw [Finset.union_eq_empty] at he
-  intro a b; simp [he]
+  simp at he
+  rcases he with ⟨rfl, rfl⟩
+  intro a b
   use ∅; use (fun _ => 0)
-  simp [cone, quadrant]; ext x; simp; constructor
-  · intro x0; simp [x0]; use (fun _ => 0); simp
-  · intro cond; simp [cond.2]
+  ext x
+  simp [cone, quadrant]
+  constructor
+  · intro hx
+    exact ⟨⟨fun _ => 0, fun _ => le_rfl⟩, hx.symm⟩
+  · rintro ⟨_, hx⟩
+    exact hx.symm
 
 lemma general_polyhedra_is_polyhedra_ne (τ σ : Finset ℕ) (he : (τ ∪ σ).Nonempty) :
     ∀ (a : ℕ → EuclideanSpace ℝ (Fin n)), ∀ (b : ℕ → EuclideanSpace ℝ (Fin n)),
@@ -180,11 +186,11 @@ lemma general_polyhedra_is_polyhedra_ne (τ σ : Finset ℕ) (he : (τ ∪ σ).N
   let τ2 := Finset.image (fun x => x + 2 * m) τ
   let μ := σ ∪ τ1 ∪ τ2
   have mt1emp : σ ∩ τ1 = ∅ := by
-    simp only [τ1]; apply s_inter_t1_empty he; simp
+    simp only [τ1]; apply s_inter_t1_empty he; rfl
   have mt2emp : σ ∩ τ2 = ∅ := by
-    simp only [τ2]; apply s_inter_t2_empty he; simp
+    simp only [τ2]; apply s_inter_t2_empty he; rfl
   have t1t2emp : τ1 ∩ τ2 = ∅ := by
-    simp only [τ1, τ2]; apply t1_inter_t2_empty he; simp
+    simp only [τ1, τ2]; apply t1_inter_t2_empty he; rfl
   have disj_st : Disjoint σ (τ1 ∪ τ2) := by
     rw [Finset.disjoint_iff_inter_eq_empty, Finset.inter_union_distrib_left]; simp [mt1emp, mt2emp]
   have disj_tt : Disjoint τ1 τ2 := by
@@ -219,27 +225,33 @@ lemma general_polyhedra_is_polyhedra_ne (τ σ : Finset ℕ) (he : (τ ∪ σ).N
       simp [hs, ht1, ht2]
     use w; use wnneg
     rw [xeq, tau_decpn]
-    have eq1 : ∑ x : { x // x ∈ σ }, mu x • b x = ∑ x in σ, (fun y => w y • c y) x := by
+    have eq1 : ∑ x : { x // x ∈ σ }, mu x • b x = ∑ x ∈ σ, (fun y => w y • c y) x := by
       nth_rw 2 [← Finset.sum_attach]; simp; congr
       ext x j; simp [w, c, cσ]
-    have eq2 : ∑ x : τ, (fun y => lamp y • cτ1 y) x = ∑ x in τ1, (fun y => w y • c y) x := by
+    have eq2 : ∑ x : τ, (fun y => lamp y • cτ1 y) x = ∑ x ∈ τ1, (fun y => w y • c y) x := by
       rw [shift_sum τ m (fun y => lamp y • cτ1 y)]
       nth_rw 2 [← Finset.sum_attach]; simp; congr
       ext x j
       have hns : x.1 ∉ σ := by
-        contrapose mt1emp; simp at mt1emp; push_neg; rw [← Finset.nonempty_iff_ne_empty]
-        use x; simp [τ1, mt1emp, x.2]
+        intro hx
+        have hmem : x.1 ∈ σ ∩ τ1 := by simp [hx, x.2]
+        rw [mt1emp] at hmem
+        exact absurd hmem (by simp)
       simp [w, c, hns]
-    have eq3 : ∑ x : τ, (fun y => lamn y • cτ2 y) x = ∑ x in τ2, (fun y => w y • c y) x := by
+    have eq3 : ∑ x : τ, (fun y => lamn y • cτ2 y) x = ∑ x ∈ τ2, (fun y => w y • c y) x := by
       rw [shift_sum τ (2 * m) (fun y => lamn y • cτ2 y)]
       nth_rw 2 [← Finset.sum_attach]; simp; congr
       ext x j
       have hns : x.1 ∉ σ := by
-        contrapose mt2emp; simp at mt2emp; push_neg; rw [← Finset.nonempty_iff_ne_empty]
-        use x; simp [τ2, mt2emp, x.2]
+        intro hx
+        have hmem : x.1 ∈ σ ∩ τ2 := by simp [hx, x.2]
+        rw [mt2emp] at hmem
+        exact absurd hmem (by simp)
       have hnt : x.1 ∉ τ1 := by
-        contrapose t1t2emp; simp at t1t2emp; push_neg; rw [← Finset.nonempty_iff_ne_empty]
-        use x; simp [τ2, t1t2emp, x.2]
+        intro hx
+        have hmem : x.1 ∈ τ1 ∩ τ2 := by simp [hx, x.2]
+        rw [t1t2emp] at hmem
+        exact absurd hmem (by simp)
       simp [w, c, hns, hnt]
     rw [eq1, eq2, eq3]; simp [μ]
     rw [Finset.sum_union disj_st, Finset.sum_union disj_tt, add_comm]
@@ -250,29 +262,35 @@ lemma general_polyhedra_is_polyhedra_ne (τ σ : Finset ℕ) (he : (τ ∪ σ).N
     let lamn : ℕ → ℝ := fun i => if i ∈ τ then w (i + 2 * m) else 0
     let lam : τ → ℝ := fun i => lamp i.1 - lamn i.1
     let mu : ℕ → ℝ := fun i => if i ∈ σ then w i else 0
-    have eq1 : ∑ x : { x // x ∈ σ }, mu x • b x = ∑ x in σ, (fun y => w y • c y) x := by
+    have eq1 : ∑ x : { x // x ∈ σ }, mu x • b x = ∑ x ∈ σ, (fun y => w y • c y) x := by
       nth_rw 2 [← Finset.sum_attach]; simp; congr
       ext x j; simp [mu, c, cσ]
-    have eq2 : ∑ x : τ, (fun y => lamp y • cτ1 y) x = ∑ x in τ1, (fun y => w y • c y) x := by
+    have eq2 : ∑ x : τ, (fun y => lamp y • cτ1 y) x = ∑ x ∈ τ1, (fun y => w y • c y) x := by
       rw [shift_sum τ m (fun y => lamp y • cτ1 y)]
       nth_rw 2 [← Finset.sum_attach]; simp; congr
       ext x j
       have hns : x.1 ∉ σ := by
-        contrapose mt1emp; simp at mt1emp; push_neg; rw [← Finset.nonempty_iff_ne_empty]
-        use x; simp [τ1, mt1emp, x.2]
+        intro hx
+        have hmem : x.1 ∈ σ ∩ τ1 := by simp [hx, x.2]
+        rw [mt1emp] at hmem
+        exact absurd hmem (by simp)
       rcases exist_of_mem_shift x.2 with ⟨a, eq⟩
       have hin : x.1 - m ∈ τ := by rw [eq]; simp
       simp [mu, lamp, c, hns, hin]; rw [eq]; simp
-    have eq3 : ∑ x : τ, (fun y => lamn y • cτ2 y) x = ∑ x in τ2, (fun y => w y • c y) x := by
+    have eq3 : ∑ x : τ, (fun y => lamn y • cτ2 y) x = ∑ x ∈ τ2, (fun y => w y • c y) x := by
       rw [shift_sum τ (2 * m) (fun y => lamn y • cτ2 y)]
       nth_rw 2 [← Finset.sum_attach]; simp; congr
       ext x j
       have hns : x.1 ∉ σ := by
-        contrapose mt2emp; simp at mt2emp; push_neg; rw [← Finset.nonempty_iff_ne_empty]
-        use x; simp [τ2, mt2emp, x.2]
+        intro hx
+        have hmem : x.1 ∈ σ ∩ τ2 := by simp [hx, x.2]
+        rw [mt2emp] at hmem
+        exact absurd hmem (by simp)
       have hnt : x.1 ∉ τ1 := by
-        contrapose t1t2emp; simp at t1t2emp; push_neg; rw [← Finset.nonempty_iff_ne_empty]
-        use x; simp [τ2, t1t2emp, x.2]
+        intro hx
+        have hmem : x.1 ∈ τ1 ∩ τ2 := by simp [hx, x.2]
+        rw [t1t2emp] at hmem
+        exact absurd hmem (by simp)
       rcases exist_of_mem_shift x.2 with ⟨a, eq⟩
       have hin : x.1 - 2 * m ∈ τ := by rw [eq]; simp
       simp [mu, lamn, c, hns, hnt, hin]; rw [eq]; simp
@@ -301,24 +319,24 @@ lemma general_polyhedra_is_closed : IsClosed {z | ∃ (lam : τ → ℝ), ∃ (m
 theorem Farkas :
   (∃ (lam : τ → ℝ), ∃ (mu : σ → ℝ), (∀ i, 0 ≤ mu i) ∧ c =
     Finset.sum univ (fun i ↦ lam i • a i) + Finset.sum univ (fun i ↦ mu i • b i)) ↔
-    ¬ (∃ (z : EuclideanSpace ℝ (Fin n)), (∀ i ∈ τ, inner (a i) z = (0 : ℝ))
-    ∧ (∀ i ∈ σ, inner (b i) z ≥ (0 : ℝ)) ∧ (inner c z < (0 : ℝ))) := by
+    ¬ (∃ (z : EuclideanSpace ℝ (Fin n)), (∀ i ∈ τ, inner ℝ (a i) z = (0 : ℝ))
+    ∧ (∀ i ∈ σ, inner ℝ (b i) z ≥ (0 : ℝ)) ∧ (inner ℝ c z < (0 : ℝ))) := by
   constructor
   intro h; rcases h with ⟨lam, mu, ⟨h1, h2⟩⟩
   by_contra h3
   rcases h3 with ⟨z, ⟨h31, ⟨h32, h33⟩⟩⟩
-  have : inner c z ≥ (0 : ℝ) := by
+  have : inner ℝ c z ≥ (0 : ℝ) := by
     calc
-      _ = inner (Finset.sum univ (fun i ↦ lam i • a i)) z
-          + inner (Finset.sum univ (fun i ↦ mu i • b i)) z := by rw [h2]; simp [inner_add_left]
-      _ = Finset.sum univ (fun i ↦ inner (lam i • a i) z)
-          + Finset.sum univ (fun i ↦ inner (mu i • b i) z) := by
+      _ = inner ℝ (Finset.sum univ (fun i ↦ lam i • a i)) z
+          + inner ℝ (Finset.sum univ (fun i ↦ mu i • b i)) z := by rw [h2]; simp [inner_add_left]
+      _ = Finset.sum univ (fun i ↦ inner ℝ (lam i • a i) z)
+          + Finset.sum univ (fun i ↦ inner ℝ (mu i • b i) z) := by
         rw [sum_inner, sum_inner]
-      _ = Finset.sum univ (fun i ↦ lam i * inner (a i) z)
-          + Finset.sum univ (fun i ↦ mu i * inner (b i) z) := by
+      _ = Finset.sum univ (fun i ↦ lam i * inner ℝ (a i) z)
+          + Finset.sum univ (fun i ↦ mu i * inner ℝ (b i) z) := by
         congr; ext i; rw [inner_smul_left]; simp
         ext i; rw [inner_smul_left]; simp
-      _ = Finset.sum univ (fun i ↦ mu i * inner (b i) z) := by simp [h31]
+      _ = Finset.sum univ (fun i ↦ mu i * inner ℝ (b i) z) := by simp [h31]
       _ ≥ 0 := by
         apply Finset.sum_nonneg; intro i _
         obtain h1i := h1 i; obtain h2i := h32 i i.2; positivity
@@ -365,16 +383,16 @@ theorem Farkas :
     apply h1; use lam; use mu
   obtain sep := geometric_hahn_banach_point_closed scon sc cn
   rcases sep with ⟨f, u, ⟨sep1, sep2⟩⟩
-  have feq : ∃ d : EuclideanSpace ℝ (Fin n), ∀ x, f x = inner d x := by
+  have feq : ∃ d : EuclideanSpace ℝ (Fin n), ∀ x, f x = inner ℝ d x := by
     use ((toDual ℝ (EuclideanSpace ℝ (Fin n))).symm f); simp
   rcases feq with ⟨d, feq⟩
   have uleq : u < 0 := by
     have : 0 ∈ S := by simp [S]; use 0; use 0; simp
     specialize sep2 0 this; rw [feq 0, inner_zero_right] at sep2; exact sep2
-  have hc : inner c d < (0 : ℝ) := by
+  have hc : inner ℝ c d < (0 : ℝ) := by
     rw [real_inner_comm, ← feq c]
     apply lt_trans sep1 uleq
-  have hb : ∀ i : σ, inner (b i) d ≥ (0 : ℝ) := by
+  have hb : ∀ i : σ, inner ℝ (b i) d ≥ (0 : ℝ) := by
     intro i
     have : ∀ t > (0 : ℝ), (t • b i) ∈ S := by
       intro t ht
@@ -385,7 +403,7 @@ theorem Farkas :
     intro t ht
     specialize sep2 (t • b i) (this t ht);
     rw [feq, inner_smul_right, real_inner_comm] at sep2; exact sep2
-  have ha : ∀ i : τ, inner (a i) d = (0 : ℝ) := by
+  have ha : ∀ i : τ, inner ℝ (a i) d = (0 : ℝ) := by
     intro i
     have : ∀ t : ℝ, (t • a i) ∈ S := by
       intro t

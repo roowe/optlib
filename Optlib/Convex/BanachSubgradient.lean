@@ -3,8 +3,9 @@ Copyright (c) 2023 Wanyi He. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Author: Wanyi He, Chenyi Li, Zichen Wang
 -/
-import Mathlib.Analysis.NormedSpace.HahnBanach.Separation
-import Mathlib.LinearAlgebra.Dual
+import Mathlib.Analysis.LocallyConvex.Separation
+import Mathlib.Analysis.Normed.Operator.Basic
+import Mathlib.LinearAlgebra.Dual.Lemmas
 
 
 section
@@ -23,7 +24,7 @@ lemma EpigraphInterior_existence (hc : ContinuousOn f (interior s)) (hx : x ∈ 
     have h1 : IsOpen t := IsOpen.preimage continuous_fst isOpen_interior
     have h2: ContinuousOn (fun p : (E × ℝ) => f p.fst) t :=
       ContinuousOn.comp hc continuousOn_fst (fun ⦃x⦄ a => a)
-    apply ContinuousOn.isOpen_inter_preimage (h2.prod continuousOn_snd) h1 isOpen_lt_prod
+    apply ContinuousOn.isOpen_inter_preimage (h2.prodMk continuousOn_snd) h1 isOpen_lt_prod
   have h' : {p : E × ℝ| p.1 ∈ interior s ∧ f p.1 < p.2} ⊆ {p | p.1 ∈ s ∧ f p.1 ≤ p.2} :=
     fun p ⟨hp1, hp2⟩ => ⟨interior_subset hp1, le_of_lt hp2⟩
   apply interior_mono h'
@@ -60,7 +61,7 @@ lemma Continuous_epi_open {f₁ : E → ℝ} (hcon : ContinuousOn f₁ univ) :
   have : {(x, y) : E × ℝ | y > f₁ x} = {(x, y) : E × ℝ | x ∈ univ ∧ y > f₁ x} := by
     ext z; simp
   rw [this]
-  apply ContinuousOn.isOpen_inter_preimage (h2.prod continuousOn_snd) h1 isOpen_lt_prod
+  apply ContinuousOn.isOpen_inter_preimage (h2.prodMk continuousOn_snd) h1 isOpen_lt_prod
 
 end
 noncomputable section
@@ -127,38 +128,53 @@ theorem Banach_SubderivWithinAt.Nonempty (hf : ConvexOn ℝ s f)
     have hgu' : g.1 x + g.2 (f x) < g.1 a.1 + g.2 a.2 := by
       obtain hg1 := hg a; obtain hg2 := hg (x , f x)
       rw[← hg1 , ← hg2]; apply hφ a ha
-    simp only [hu, hu] at hgu'; exact hgu'
+    rw [hu (f x), hu a.2] at hgu'; exact hgu'
   have hu0 : u > 0 := by
     specialize hgu (x, f x + 1) (EpigraphInterior_existence hc hx (f x + 1) (lt_add_one (f x)))
     dsimp at hgu; linarith
   let h := - (1 / u) • g.1
   have : ∀ (x : E), ‖h x‖ ≤ ((1 / u) * ‖φ‖) * ‖x‖ := by
-    intro x; field_simp [h];  simp only [abs_of_pos hu0]
-    apply div_le_div_of_nonneg_right _ (by linarith)
+    intro x
+    have hgx0 : φ (x, 0) = g.1 x := by
+      have h0 := hg (x, 0)
+      rw [h0, hu 0]
+      norm_num
+    have hxval : h x = -(1 / u) * φ (x, 0) := by
+      simp [h, LinearMap.smul_apply, ← hgx0]
+    have hxnorm : ‖h x‖ = |φ (x, 0)| / u := by
+      rw [hxval, Real.norm_eq_abs, abs_mul, abs_neg]
+      have h1 : |1 / u| = 1 / u := abs_of_pos (one_div_pos.mpr hu0)
+      rw [h1]
+      ring
+    rw [hxnorm]
+    have hle : |φ (x, 0)| ≤ ‖φ‖ * ‖x‖ := by
+      calc
+        |φ (x, 0)| = ‖φ (x, 0)‖ := rfl
+        _ ≤ ‖φ‖ * ‖(x, 0)‖ := ContinuousLinearMap.le_opNorm φ (x, 0)
+        _ = ‖φ‖ * ‖x‖ := by
+          simp only [Prod.norm_def, norm_zero, max_eq_left (norm_nonneg x)]
     calc
-      |φ (x, 0)| = ‖φ (x, 0)‖ := rfl
-      _  ≤ ‖φ‖ * ‖(x , (0 : ℝ))‖ := ContinuousLinearMap.le_opNorm φ (x, 0)
-      _  = ‖φ‖ * ‖x‖ := by
-        simp only [Prod.norm_def, norm_zero, max_eq_left (norm_nonneg x)]
+      |φ (x, 0)| / u = (1 / u) * |φ (x, 0)| := by ring
+      _ ≤ (1 / u) * (‖φ‖ * ‖x‖) := by
+        exact mul_le_mul_of_nonneg_left hle (le_of_lt (one_div_pos.mpr hu0))
+      _ = ((1 / u) * ‖φ‖) * ‖x‖ := by ring
   have hh : ∃ (C : ℝ), ∀ (x : E), ‖h x‖ ≤ C * ‖x‖ := by
     use ((1 / u) * ‖φ‖)
   let h' := (LinearMap.mkContinuousOfExistsBound h hh)
   have key1 : ∀ a ∈ interior (Epi f s) , h' (a.1 - x) + f x < a.2 := by
-    dsimp [h']; intro a ha
-    specialize hgu a ha; dsimp [g] at hgu
-    have uneq : u ≠ 0 := by linarith
-    rw [← mul_lt_mul_iff_of_pos_left hu0]; field_simp
-    have eq1 : u * (-φ (a.1 - x, 0) + f x * u) / u = u * f x - φ (a.1 - x, 0) := by
-      field_simp; ring_nf
-    have eq2 : φ (x, 0) - φ (a.1, 0) = -φ (a.1 - x, 0) := by
-      have : φ (x, 0) - φ (a.1, 0) = φ ((x, 0) - (a.1, 0)) := by
-        simp only [φ.map_sub]
-      simp only [this, Prod.mk_sub_mk, sub_zero]
-      have : (-(1 : ℝ)) • (a.1 - x, (0 : ℝ)) = (x - a.1, 0) := by simp
-      rw [← this, ContinuousLinearMap.map_smulₛₗ]; simp
-    field_simp [h, g, eq1, eq2, hgu]
-    rw [div_lt_iff₀ (by positivity)]; rw [← mul_lt_mul_iff_of_pos_left hu0] at hgu
-    linarith
+    intro a ha
+    specialize hgu a ha
+    have hlin : g.1 (a.1 - x) = g.1 a.1 - g.1 x := map_sub g.1 a.1 x
+    have hhv : h' (a.1 - x) = -(1 / u) * g.1 (a.1 - x) := by
+      simp [h', h, LinearMap.smul_apply]
+    have hmul : u * (h' (a.1 - x) + f x) < u * a.2 := by
+      have h1 : u * (h' (a.1 - x) + f x) = g.1 x + u * f x - g.1 a.1 := by
+        rw [hhv, hlin]
+        field_simp [hu0.ne']
+        ring
+      rw [h1]
+      linarith [hgu]
+    exact (mul_lt_mul_iff_of_pos_left hu0).mp hmul
 
   have key2₀ : ∀ a ∈ (Epi f s), a.1 ∈ interior s → h' (a.1 - x) + f x ≤  a.2 := by
     intro a ha posa
@@ -167,15 +183,17 @@ theorem Banach_SubderivWithinAt.Nonempty (hf : ConvexOn ℝ s f)
     have hfa : f a.1 = a.2 := by linarith [ha.2]
     let an : ℕ → E × ℝ := fun n => (a.1, f a.1 + 1 / (n + 1))
     have can2 : Tendsto (fun n => (an n).2) atTop (nhds (f a.1)) := by
-      obtain hh := Tendsto.add
-        (tendsto_const_nhds) (tendsto_one_div_add_atTop_nhds_zero_nat)
-      simp only [add_zero] at hh; exact hh
+      have hconst : Tendsto (fun _ : ℕ => f a.1) atTop (nhds (f a.1)) := tendsto_const_nhds
+      have hone : Tendsto (fun n : ℕ => (1 : ℝ) / (n + 1)) atTop (nhds 0) := by
+        exact tendsto_one_div_add_atTop_nhds_zero_nat
+      have hsum := hconst.add hone
+      simpa [an] using hsum
     have hxn : ∀ (n : ℕ), h' ((an n).1 - x) + f x ≤ (an n).2 := by
       intro n
       have : (1 : ℝ) / (n + 1) > 0 := one_div_pos.mpr (by linarith)
       obtain han : f a.1 + 1 / (n + 1) > f a.1 := by linarith
       apply le_of_lt (key1 (an n) (EpigraphInterior_existence hc posa (an n).2 han))
-    simp only [hfa] at can2
+    simp only [an, hfa] at can2
     have cleft :
       Tendsto (fun n => h' ((an n).1 - x) + f x) atTop (nhds (h' (a.1 - x) + f x)) := by
       exact tendsto_const_nhds

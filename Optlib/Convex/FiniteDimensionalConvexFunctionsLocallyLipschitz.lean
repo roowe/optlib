@@ -109,12 +109,9 @@ lemma Bounded_of_UpperBounded (hf : ConvexOn ℝ (ball x₀ r) f)
   · calc
       _ = -|m| - 2 * (|f x₀| + 1):= neg_add' |m| (2 * (|f x₀| + 1))
       _ <  -f y + 2 * f x₀ := by
-        apply add_lt_add_of_le_of_lt fy_pos
-        rw[← mul_neg]
-        simp only [Nat.ofNat_pos, mul_lt_mul_left,neg_add']
-        calc
-          _ < -|f x₀| :=by simp only [sub_lt_self_iff, zero_lt_one]
-          _ ≤ _ := neg_abs_le (f x₀)
+        have h2 : - 2 * (|f x₀| + 1) < 2 * f x₀ := by
+          linarith [neg_abs_le (f x₀)]
+        linarith
       _ ≤ _ := h'
   · calc
       _ ≤ m := by apply hm x hx.1
@@ -139,7 +136,7 @@ lemma Lipschitz_of_Bounded [T0Space X](hf : ConvexOn ℝ (ball x₀ r) f)
     norm_num
     apply abs_nonneg
     apply le_of_lt hε.1
-  use ⟨K , K_pos⟩
+  use NNReal.mk K K_pos
   dsimp [LipschitzOnWith]
   intro x hx y hy
   --type conversion
@@ -151,6 +148,14 @@ lemma Lipschitz_of_Bounded [T0Space X](hf : ConvexOn ℝ (ball x₀ r) f)
   --type conversion
   rw[Real.dist_eq,dist_eq_norm]
   rw[convexOn_iff_forall_pos] at hf
+  have norm_pos_sub {a b : X} (hab : a ≠ b) : 0 < ‖a - b‖ := by
+    have hne : ‖a - b‖ ≠ 0 := by
+      intro hz
+      have hd : dist a b = 0 := by
+        rw [dist_eq_norm]
+        exact hz
+      exact hab (Inseparable.eq (Metric.inseparable_iff.mpr hd))
+    exact lt_of_le_of_ne (norm_nonneg (a - b)) (Ne.symm hne)
 
   have oneside {uy vx : X}(h : uy ≠ vx)
       (hu : uy ∈ ball x₀ (r - ε))(hv : vx ∈ ball x₀ (r - ε))
@@ -161,9 +166,7 @@ lemma Lipschitz_of_Bounded [T0Space X](hf : ConvexOn ℝ (ball x₀ r) f)
     have vx_pos :  vx ∈ ball x₀ r := sub hv
     have uy_pos :  uy ∈ ball x₀ r := sub hu
     let z := uy + (ε / ‖uy - vx‖) • (uy - vx)
-    have sub_pos : 0 < ‖uy - vx‖ := by
-      apply norm_pos_iff'.mpr
-      exact sub_ne_zero_of_ne h
+    have sub_pos : 0 < ‖uy - vx‖ := norm_pos_sub h
     have z_pos : z ∈ ball x₀ r := by
       simp only [mem_ball,dist_eq_norm,z]
       calc
@@ -192,10 +195,7 @@ lemma Lipschitz_of_Bounded [T0Space X](hf : ConvexOn ℝ (ball x₀ r) f)
     have a_pos : 0 < a := by
       apply div_pos hε.1 this
     have b_pos : 0 < b := by
-      apply div_pos
-      rw[norm_pos_iff']
-      exact sub_ne_zero_of_ne h
-      apply this
+      apply div_pos (norm_pos_sub h) this
     have a_add_b_one : a + b = 1 := by
       simp[a,b]
       field_simp
@@ -214,10 +214,13 @@ lemma Lipschitz_of_Bounded [T0Space X](hf : ConvexOn ℝ (ball x₀ r) f)
     have h := hf.2 vx_pos z_pos a_pos b_pos a_add_b_one
     have h1 : (ε + ‖uy - vx‖) * f uy ≤ ε * f vx + ‖uy - vx‖ * f z:= by
       rw[← h_combin] at h
-      simp[a,b] at h
-      rw[← mul_le_mul_left this] at h
-      field_simp at h
-      exact h
+      simp only [smul_eq_mul] at h
+      have h' := (mul_le_mul_iff_right₀ this).mpr h
+      have hmul : (ε + ‖uy - vx‖) * (a * f vx + b * f z) =
+          ε * f vx + ‖uy - vx‖ * f z := by
+        simp only [a, b]
+        field_simp [this.ne']
+      rwa [hmul] at h'
     have h2 : ε * (f uy - f vx) ≤ 2 * M * ‖uy - vx‖ := by
       calc
         _ ≤ (f z - f uy) * ‖uy - vx‖ := by
@@ -243,10 +246,10 @@ lemma Lipschitz_of_Bounded [T0Space X](hf : ConvexOn ℝ (ball x₀ r) f)
       _ ≤ _ := by
         simp[K]
         apply mul_le_mul_of_nonneg_right _ (le_of_lt sub_pos)
-        rw[div_le_div_right hε.1]
-        apply mul_le_mul_of_nonneg_left
-        apply le_abs_self
+        apply div_le_div_of_nonneg_right
+        apply mul_le_mul_of_nonneg_left (le_abs_self M)
         norm_num
+        exact le_of_lt hε.1
   by_cases h : x = y
   · rw[h]
     simp only [sub_self, abs_zero, norm_zero, mul_zero, le_refl]
@@ -325,8 +328,8 @@ lemma LocallyUpperBounded (hs_convex : Convex ℝ s)(hs_isopen : IsOpen s)
   have bi_pos : ∀ i : ι , ‖b i‖ ≠ 0 := by
     intro i
     refine norm_ne_zero_iff.mpr ?_
-    exact Basis.ne_zero b i
-  change Basis ι ℝ α at b
+    exact Module.Basis.ne_zero b i
+  change Module.Basis ι ℝ α at b
   by_cases hn : n = 0
   · have : Module.finrank ℝ α = 0 := by
       show n = 0;apply hn;
