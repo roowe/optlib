@@ -45,5 +45,6 @@
 | `11-docgen4.md` | 7 | 升级 doc-gen4 并生成 `Optlib:docs` | 完成 |
 | `12-branch-policy.md` | 8 | 固定 `upgrade/lean-4.36.0` 开发分支规则 | 完成 |
 | `13-agents-standards.md` | 8 | `AGENTS.md` 引用 `docs/standards/` | 完成 |
+| `14-docs-cleanup.md` | 8 | 清理文档遗留不一致 | 完成 |
 
 任务文件在实际开工时创建；任务的依赖层顺序见迁移计划第 5 节。

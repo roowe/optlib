@@ -9,7 +9,7 @@
 
 ## 基线构建与冻结
 
-阶段 0 在独立 worktree 中复验 `main`（v4.13.0）能否完整构建，并保存对照数据。optlib 主目录没有 `.lake`，先按[迁移计划](../migration-plan.md#7-待确认事项)确定缓存来源。在基线 worktree 根目录执行：
+阶段 0 在独立 worktree 中复验 `main`（v4.13.0）能否完整构建，并保存对照数据。optlib 主目录没有 `.lake`，缓存与依赖来源见[迁移计划](../migration-plan.md#6-已确认事项)。在基线 worktree 根目录执行：
 
 ```sh
 lean --version

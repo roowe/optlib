@@ -60,4 +60,4 @@ lake exe cache get
 
 `lake exe cache get` 只在换版本后的首次构建前执行，且避免每次单文件检查都跑。`lint-style` 可能提示缺少 `scripts/nolints-style.txt`，按空例外表处理，不算失败。仓库不使用 GitHub Actions CI；全量验证在本地执行 `lake build`，文档构建按需使用 `lake -Kenv=CI_BUILD ... Optlib:docs`。
 
-本地开发期用共享 `$HOME/lean/mathlib4` 的 `path` 依赖；PR 前再恢复 git 依赖与 manifest，见[迁移计划](../migration-plan.md#6-待确认事项)。`lake build Optlib.Convex.Farkas` 的目标名是否可用也待阶段 1 实测。
+mathlib 已锁定为 git `v4.36.0` 依赖（`lakefile.lean` 与 `lake-manifest.json` 一致）；`lake build Optlib.Convex.Farkas` 与 `lake env lean Optlib/Convex/Farkas.lean` 均已验证可用。开发与 PR 只在 `upgrade/lean-4.36.0` 进行，见 [AGENTS.md](../../AGENTS.md) 与[迁移计划](../migration-plan.md#6-已确认事项)。
