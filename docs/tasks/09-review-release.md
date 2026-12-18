@@ -38,5 +38,5 @@ git diff --stat origin/upgrade/lean-4.36.0..HEAD
 
 - doc-gen4 `c2156be` 不兼容 Lean v4.36.0，未生成 `Optlib:docs`；如需文档需另立任务升级 doc-gen4 并重新核对锁定提交。
 - 4.36 的 module-system 建议与弃用 warning 未清理；不影响构建与声明语义。
-- 向 `optsuite/optlib` 上游提升级 PR 尚未操作，按计划待用户确认。
+- 按用户确认，无需向 `optsuite/optlib` 提上游 PR。
 - 本 PR 合并前仍需独立复核结论；不直接推送或合并到 `main`，最终 `upgrade/lean-4.36.0 → main` 收口 PR 另行提交。

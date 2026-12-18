@@ -3,14 +3,17 @@ Copyright (c) 2024 Wanyi He. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Author: Wanyi He, Chenyi Li
 -/
-import Mathlib.Topology.MetricSpace.Basic
-import Mathlib.Topology.Basic
-import Mathlib.Order.Filter.Extr
-import Mathlib.Analysis.Calculus.Gradient.Basic
-import Mathlib.Analysis.Calculus.LineDeriv.Basic
-import Mathlib.Basic.Real.Sign
-import Optlib.Convex.BanachSubgradient
-import Optlib.Convex.ConvexFunction
+module
+public import Mathlib.Topology.MetricSpace.Basic
+public import Mathlib.Topology.Basic
+public import Mathlib.Order.Filter.Extr
+public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Mathlib.Analysis.Calculus.LineDeriv.Basic
+public import Mathlib.Basic.Real.Sign
+public import Optlib.Convex.BanachSubgradient
+public import Optlib.Convex.ConvexFunction
+
+@[expose] public section
 
 /-!
 # Subgradient of convex functions
@@ -118,11 +121,9 @@ theorem HasSubgradientWithinAt_HasBanachSubgradientWithinAt {f : E → ℝ} {g :
     HasSubgradientWithinAt f g s x ↔ Banach_HasSubgradientWithinAt f (toDual ℝ E g) s x := by
   constructor
   · intro h z hz
-    unfold HasSubgradientAt at h
     obtain hz := h z hz
     simp; linarith
   intro h z hz
-  unfold Banach_HasSubgradientAt at h
   obtain hz := h z hz; simp at hz
   linarith
 
@@ -130,11 +131,9 @@ theorem HasBanachSubgradientWithinAt_HasSubgradientWithinAt {f : E → ℝ} {g :
     Banach_HasSubgradientWithinAt f g s x ↔ HasSubgradientWithinAt f ((toDual ℝ E).symm g) s x := by
   constructor
   · intro h z hz
-    unfold Banach_HasSubgradientAt at h
     obtain hz := h z hz
     simp; rw [← ContinuousLinearMap.map_sub]; linarith
   intro h z hz
-  unfold HasSubgradientAt at h
   obtain hz := h z hz; simp at hz
   rw [ContinuousLinearMap.map_sub]; linarith
 
@@ -259,7 +258,7 @@ theorem SubderivAt.nonempty (hf : ConvexOn ℝ univ f) (hc : ContinuousOn f univ
   have : x ∈ interior univ := by simp
   rw [← interior_univ] at hc
   obtain h := SubderivWithinAt.Nonempty hf hc x this
-  simp [h]
+  simp
   rcases h with ⟨a, ha⟩
   exact ⟨a, ha⟩
 
@@ -370,7 +369,7 @@ theorem SubderivWithinAt_eq_gradient {f'x : E} (hx : x ∈ interior s)
       rw [this]
     rw [eq2, eq3, mul_eq_mul_right_iff];
     left; rw [inner_sub_left]
-  rw [mem_setOf, eq1, mul_le_mul_iff_left₀ tvpos]
+  rw [mem_ofPred, eq1, mul_le_mul_iff_left₀ tvpos]
   linarith [ineq1 mems]
 
 /-- Alternarive version for FDeriv --/
@@ -490,7 +489,7 @@ theorem SubderivAt.add_subset {f₁ f₂ : E → ℝ} :
   rwa [add_add_add_comm, ← inner_add_left, eq'] at this
 
 private lemma leq_tendsto_zero {a : ℝ} (h : ∀ t > 0, 0 < a + t) : 0 ≤ a := by
-  by_contra h'; push_neg at h';
+  by_contra h'; push Not at h';
   specialize h (- a / 2) (by linarith)
   linarith
 
@@ -509,13 +508,13 @@ theorem SubderivAt.add {f₁ f₂ : E → ℝ} (h₁ : ConvexOn ℝ univ f₁) (
   apply Subset.antisymm (SubderivAt.add_subset x₀)
   rw [SubderivAt, SubderivAt, SubderivAt, Set.subset_def]
   intro g hg
-  rw [Set.mem_setOf] at hg; rw [Set.mem_add]
+  rw [Set.mem_ofPred] at hg; rw [Set.mem_add]
   let S₁ := {(x, y) : E × ℝ | y > f₁ (x + x₀) - f₁ x₀ - inner ℝ g x}
   let S₂ := {(x, y) : E × ℝ | y ≤ f₂ x₀ - f₂ (x + x₀)}
 
   have hs1 : Convex ℝ S₁ := by
     rw [convex_iff_forall_pos]; intro i hi j hj a b ha hb hab
-    rw [Set.mem_setOf] at hi hj ⊢; simp at hi hj ⊢
+    rw [Set.mem_ofPred] at hi hj ⊢; simp at hi hj ⊢
     rw [← mul_lt_mul_iff_of_pos_left ha] at hi
     rw [← mul_lt_mul_iff_of_pos_left hb] at hj
     rw [inner_add_right, inner_smul_right, inner_smul_right, ← sub_sub]
@@ -535,7 +534,7 @@ theorem SubderivAt.add {f₁ f₂ : E → ℝ} (h₁ : ConvexOn ℝ univ f₁) (
     · simp [this];
   have hs2 : Convex ℝ S₂ := by
     rw [convex_iff_forall_pos]; intro i hi j hj a b ha hb hab
-    rw [Set.mem_setOf] at hi hj ⊢; simp at hi hj ⊢
+    rw [Set.mem_ofPred] at hi hj ⊢; simp at hi hj ⊢
     rw [← mul_le_mul_iff_of_pos_left ha] at hi
     rw [← mul_le_mul_iff_of_pos_left hb] at hj
     have : x₀ = (1 : ℝ) • x₀ := by simp only [one_smul]
@@ -556,7 +555,7 @@ theorem SubderivAt.add {f₁ f₂ : E → ℝ} (h₁ : ConvexOn ℝ univ f₁) (
   have hint : Disjoint S₁ S₂ := by
     rw [disjoint_iff]; by_contra joint
     obtain ⟨⟨x, y⟩, ⟨hp1, hp2⟩⟩ := Set.nonempty_iff_ne_empty.mpr joint
-    rw [Set.mem_setOf] at hp1 hp2
+    rw [Set.mem_ofPred] at hp1 hp2
     specialize hg (x + x₀); rw [← add_sub, sub_self, add_zero] at hg
     apply not_le_of_gt ?_ hg
     obtain ineq := add_lt_add_of_le_of_lt hp2 (neg_lt_neg hp1)
@@ -587,28 +586,27 @@ theorem SubderivAt.add {f₁ f₂ : E → ℝ} (h₁ : ConvexOn ℝ univ f₁) (
       simp [f2, mul_comm]
     have : ((toDual ℝ ℝ).symm f2) * p.2 = f2 p.2 := by
       rw [this]
-      simp only [toDual_symm_apply, ContinuousLinearMap.coe_comp', Function.comp_apply,
-        ContinuousLinearMap.inl_apply, ContinuousLinearMap.inr_apply]
+      simp only [toDual_symm_apply]
     rw [this]; simp [f1, f2]
     have : (p.1, (0 : ℝ)) + ((0 : E), p.2) = p := by simp
     nth_rw 1 [← this]; rw [ContinuousLinearMap.map_add]
   rcases eq with ⟨a, b, hab⟩
 
-  have hin : (0, 0) ∈ S₂ := by rw [Set.mem_setOf]; simp
+  have hin : (0, 0) ∈ S₂ := by rw [Set.mem_ofPred]; simp
   obtain hc0 := hsr (0, 0) hin
   rw [hab (0, 0)] at hc0; simp at hc0
   have hin1 : ∀ t > 0, (0, t) ∈ S₁ := by
-    intro t ht; rw [Set.mem_setOf]; simp; linarith
+    intro t ht; rw [Set.mem_ofPred]; simp; linarith
   have htp : ∀ t > 0, b * t < c := by
       intro t ht; obtain hin1 := hin1 t ht
       specialize hsl (0, t) hin1; specialize hab (0, t); simp at hab
       linarith
   have ceq0 : c = 0 := by
-    by_contra hc; push_neg at hc; have hc : c < 0 := lt_of_le_of_ne hc0 hc
+    by_contra hc; push Not at hc; have hc : c < 0 := lt_of_le_of_ne hc0 hc
     by_cases hb : b ≥ 0
     · specialize htp 1 (by linarith); rw [mul_one] at htp
       linarith
-    push_neg at hb
+    push Not at hb
     have pos : (c / (2 * b)) > 0 := by
       apply div_pos_of_neg_of_neg hc (by linarith)
     specialize (htp (c / (2 * b)) pos)
@@ -621,11 +619,11 @@ theorem SubderivAt.add {f₁ f₂ : E → ℝ} (h₁ : ConvexOn ℝ univ f₁) (
   let hata := - (1 / b) • a
 
   have g1 : g + hata ∈ {g | HasSubgradientAt f₁ g x₀} := by
-    rw [Set.mem_setOf]; unfold HasSubgradientAt; intro x
+    rw [Set.mem_ofPred]; unfold HasSubgradientAt; intro x
     simp [hata]
     have hin1 : ∀ t > 0, (x - x₀, f₁ x - f₁ x₀ - ⟪g, x - x₀⟫_ℝ + t) ∈ S₁ := by
       intro t ht
-      rw [Set.mem_setOf]; simp; exact ht
+      rw [Set.mem_ofPred]; simp; exact ht
     have ineq : ∀ t > 0, 0 < b⁻¹ * ⟪a, x - x₀⟫_ℝ + f₁ x - f₁ x₀ - ⟪g, x - x₀⟫_ℝ + t := by
       intro t ht
       specialize hsl (x - x₀, f₁ x - f₁ x₀ - ⟪g, x - x₀⟫_ℝ + t) (hin1 t ht)
@@ -639,9 +637,9 @@ theorem SubderivAt.add {f₁ f₂ : E → ℝ} (h₁ : ConvexOn ℝ univ f₁) (
     have : b⁻¹ * ⟪a, x - x₀⟫_ℝ + f₁ x - f₁ x₀ - ⟪g, x - x₀⟫_ℝ ≥ 0 := leq_tendsto_zero ineq
     linarith
   have g2 : - hata ∈ {g | HasSubgradientAt f₂ g x₀} := by
-    rw [Set.mem_setOf]; unfold HasSubgradientAt; intro x
+    rw [Set.mem_ofPred]; unfold HasSubgradientAt; intro x
     simp [hata];
-    have hin2 : (x - x₀, f₂ x₀ - f₂ x) ∈ S₂ := by rw [Set.mem_setOf]; simp
+    have hin2 : (x - x₀, f₂ x₀ - f₂ x) ∈ S₂ := by rw [Set.mem_ofPred]; simp
     specialize hsr (x - x₀, f₂ x₀ - f₂ x) hin2
     rw [ceq0, hab (x - x₀, f₂ x₀ - f₂ x)] at hsr; simp at hsr
     obtain ineq := (mul_le_mul_left_of_neg (inv_lt_zero.mpr bleq0)).mpr hsr
@@ -682,7 +680,7 @@ theorem SubderivAt_abs (x : ℝ) :
     constructor
     · exact h
     have h2 : Icc (-1 : ℝ) 1 = {g | ‖g‖ ≤ 1} := by
-      ext y; simp only [Icc, mem_setOf, norm]
+      ext y; simp only [Icc, mem_ofPred, norm]
       have : |y| ≤ 1 ↔ -1 ≤ y ∧ y ≤ 1 := by apply abs_le
       exact (Iff.symm this)
     rw [h2, h]
@@ -700,7 +698,7 @@ theorem SubderivAt_abs (x : ℝ) :
         have ineq : (0 : ℝ) < 0 := by
           calc
             0 ≥ x + g * (-x):= by
-              simp only [abs_zero, zero_sub, abs_pos_of_pos, abs_of_pos hx] at hg
+              simp only [abs_zero, zero_sub, abs_of_pos hx] at hg
               have : inner ℝ g (-x) = g * (-x) := by simp [RCLike.inner_apply, mul_comm]
               rwa [this] at hg
             _ = x * (1 - g) := by ring
@@ -722,7 +720,7 @@ theorem SubderivAt_abs (x : ℝ) :
     by_cases glt : g < -1
     · specialize hg (x - 1)
       have : x - 1 < 0 := by linarith
-      simp only [abs_of_neg this, abs_of_neg hx, abs_zero, zero_sub] at hg
+      simp only [abs_of_neg this, abs_of_neg hx] at hg
       have : -g ≤ 1 := by
         calc
           -g = inner ℝ g (x - 1 - x) := by simp

@@ -3,9 +3,12 @@ Copyright (c) 2024 Zichen Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Zichen Wang
 -/
-import Mathlib.Analysis.Normed.Lp.PiLp
-import Mathlib.Topology.Algebra.Module.FiniteDimension
-import Mathlib.Analysis.InnerProductSpace.Basic
+module
+public import Mathlib.Analysis.Normed.Lp.PiLp
+public import Mathlib.Topology.Algebra.Module.FiniteDimension
+public import Mathlib.Analysis.InnerProductSpace.Basic
+
+@[expose] public section
 /-!
 # l₁ Space and Continuous Linear Maps between l₁ Space and Finite Dimensional Space
 
@@ -133,7 +136,7 @@ theorem l1Ball_sub_convexHull{x : α}{r : ℝ}(hr : r > 0)(hn : Module.finrank �
   rw[← map_sub] at hx₀
   have sum_le_r :  ∑ i , ‖(b).equivFun (x₀ - x)  i‖ * ‖(b) i‖ / r ≤  1 := by
     rw[← Finset.sum_div]
-    simp only [Module.Basis.equivFun_apply, Pi.sub_apply]
+    simp only [Module.Basis.equivFun_apply]
     rw[← l1_norm_eq (x₀ - x)]
     apply le_of_lt
     apply Bound.div_lt_one_of_pos_of_lt hr hx₀
@@ -147,7 +150,7 @@ theorem l1Ball_sub_convexHull{x : α}{r : ℝ}(hr : r > 0)(hn : Module.finrank �
   let sum := ∑ i : ι, w₁ i
 
   have sum_pos : 1 - sum ≥ 0 := by
-    simp only [sum,w₁,ge_iff_le, gt_iff_lt,sub_pos,Pi.sub_apply, sub_nonneg]
+    simp only [sum,w₁,ge_iff_le, sub_nonneg]
     apply sum_le_r
 
   let w  : ι₀ → ℝ
@@ -156,7 +159,7 @@ theorem l1Ball_sub_convexHull{x : α}{r : ℝ}(hr : r > 0)(hn : Module.finrank �
 
   have lem_i {i : ℕ}(hi : i < n + 2)(h₁ : ¬i = n + 1)(h₂ : ¬i = n) : i < n:= by
       by_contra h₃;
-      push_neg at h₁ h₂ h₃;
+      push Not at h₁ h₂ h₃;
       have : n ≤ i ∧ i ≤ n + 1 := ⟨h₃ , by linarith[hi]⟩
       rw[Nat.le_and_le_add_one_iff] at this
       rcases this with h | h
@@ -176,7 +179,7 @@ theorem l1Ball_sub_convexHull{x : α}{r : ℝ}(hr : r > 0)(hn : Module.finrank �
   have hw₀ : ∀ (i : ι₀), 0 ≤ w i := by
     intro ⟨i,hi⟩
     by_cases h : i < n
-    · simp only [Pi.sub_apply, h, ↓reduceDIte, ge_iff_le, w, w₁]
+    · simp only [h, ↓reduceDIte, ge_iff_le, w, w₁]
       apply div_nonneg _ (le_of_lt hr)
       apply mul_nonneg
       apply abs_nonneg
@@ -187,8 +190,8 @@ theorem l1Ball_sub_convexHull{x : α}{r : ℝ}(hr : r > 0)(hn : Module.finrank �
     have : n + 1 + 1 = n + 2 := by norm_num
     rw[← this]
     rw[Fin.sum_univ_castSucc,Fin.sum_univ_castSucc]
-    simp only [Fin.coe_castSucc, Fin.is_lt, ↓reduceDIte, Fin.eta, Fin.val_last, lt_self_iff_false,
-      add_lt_iff_neg_left, not_lt_zero']
+    simp only [Fin.val_castSucc, Fin.is_lt, ↓reduceDIte, Fin.eta, Fin.val_last, lt_self_iff_false,
+      add_lt_iff_neg_left, not_lt_zero]
     have : ∑ x : Fin n, w₁ x = sum := rfl
     rw[this]
     linarith
@@ -228,7 +231,7 @@ theorem l1Ball_sub_convexHull{x : α}{r : ℝ}(hr : r > 0)(hn : Module.finrank �
       refine ⟨use_i, ?_⟩
       simp only [Set.mem_singleton_iff]
       simp only [Module.Basis.equivFun_apply, map_sub, Pi.sub_apply, use_i, ha_def,
-        ha, ↓reduceDIte, sign_zero]
+        ha, ↓reduceDIte]
     · left
       have ha0 : a ≠ 0 := ne_of_gt ha
       rw [Set.mem_iUnion]
@@ -257,10 +260,10 @@ theorem l1Ball_sub_convexHull{x : α}{r : ℝ}(hr : r > 0)(hn : Module.finrank �
       refine Nat.ne_of_lt ?h
       refine Nat.lt_succ_of_lt i.2
     have h₂ : (i : ℕ) ≠ n  := Ne.symm (Nat.ne_of_lt' i.2)
-    simp only [neg_smul, dite_eq_ite, Fin.coe_castSucc, h₁, ↓reduceIte, h₂,
+    simp only [neg_smul, dite_eq_ite, Fin.val_castSucc, h₁, ↓reduceIte, h₂,
       Fin.eta, z]
     have : w₁ i • ((SignType.sign ((b).equivFun (x₀ - x) i)) * (r / ‖b i‖)) = w₀ i := by
-      simp only [Pi.sub_apply, smul_eq_mul, w₁, w₀]
+      simp only [smul_eq_mul, w₁, w₀]
       calc
         _ = |(b).equivFun (x₀ - x) i| * (‖b i‖ / r) * (SignType.sign ((b).equivFun (x₀ - x) i)) * (r / ‖b i‖) := by
           rw[← mul_div]

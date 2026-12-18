@@ -3,14 +3,17 @@ Copyright (c) 2024 Shengyang Xu, Chenyi Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Shengyang Xu, Chenyi Li
 -/
-import Mathlib.Analysis.Convex.Cone.Basic
-import Mathlib.Analysis.Calculus.LocalExtr.Basic
-import Mathlib.Analysis.LocallyConvex.Separation
-import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.LinearAlgebra.Matrix.Rank
-import Mathlib.LinearAlgebra.FiniteDimensional.Basic
-import Optlib.Differential.Calculation
-import Optlib.Convex.ClosedCone
+module
+public import Mathlib.Analysis.Convex.Cone.Basic
+public import Mathlib.Analysis.Calculus.LocalExtr.Basic
+public import Mathlib.Analysis.LocallyConvex.Separation
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.LinearAlgebra.Matrix.Rank
+public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+public import Optlib.Differential.Calculation
+public import Optlib.Convex.ClosedCone
+
+@[expose] public section
 
 /-!
 # Farkas
@@ -71,7 +74,7 @@ lemma polyhedra_iff_cone {σ : Finset ℕ} : ∀ (b : ℕ → EuclideanSpace ℝ
   rw [← h]; simp [c1]; rw [← this, Finset.sum_attach]
 
 private lemma leq_tendsto_zero {a x : ℝ} (ha : a < 0) (h : ∀ t > 0, t * x > a) : 0 ≤ x := by
-  by_contra h'; push_neg at h';
+  by_contra h'; push Not at h';
   have : 2 * a / x > 0 := by
     rw [← mul_div]; apply mul_pos; norm_num; apply div_pos_of_neg_of_neg ha h'
   specialize h (2 * a / x) this
@@ -80,7 +83,7 @@ private lemma leq_tendsto_zero {a x : ℝ} (ha : a < 0) (h : ∀ t > 0, t * x > 
   rw [this] at h; linarith
 
 private lemma geq_tendsto_zero {a x : ℝ} (ha : a < 0) (h : ∀ t < 0, t * x > a) : 0 ≥ x := by
-  by_contra h'; push_neg at h';
+  by_contra h'; push Not at h';
   have : 2 * a / x < 0 := by
     rw [← mul_div]; apply mul_neg_of_pos_of_neg; norm_num; apply div_neg_of_neg_of_pos ha h'
   specialize h (2 * a / x) this
@@ -123,7 +126,7 @@ private lemma exist_of_mem_shift {x m : ℕ} {τ : Finset ℕ}:
 
 private lemma s_inter_t1_empty {m : ℕ} {σ τ : Finset ℕ} (he : (τ ∪ σ).Nonempty)
     (hm : m = (Finset.max' (τ ∪ σ) he).succ) : σ ∩ (Finset.image (fun x => x + m) τ) = ∅ := by
-  by_contra neq; push_neg at neq
+  by_contra neq; push Not at neq
   rcases neq with ⟨x, xin⟩
   absurd Finset.mem_of_mem_inter_left xin
   apply shift_not_in; intro i
@@ -134,7 +137,7 @@ private lemma s_inter_t1_empty {m : ℕ} {σ τ : Finset ℕ} (he : (τ ∪ σ).
 
 private lemma s_inter_t2_empty {m : ℕ} {σ τ : Finset ℕ} (he : (τ ∪ σ).Nonempty)
     (hm : m = (Finset.max' (τ ∪ σ) he).succ) : σ ∩ (Finset.image (fun x => x + 2 * m) τ) = ∅ := by
-  by_contra neq; push_neg at neq
+  by_contra neq; push Not at neq
   rcases neq with ⟨x, xin⟩
   absurd Finset.mem_of_mem_inter_left xin
   apply shift_not_in; intro i
@@ -147,7 +150,7 @@ private lemma s_inter_t2_empty {m : ℕ} {σ τ : Finset ℕ} (he : (τ ∪ σ).
 private lemma t1_inter_t2_empty {m : ℕ} {σ τ : Finset ℕ} (he : (τ ∪ σ).Nonempty)
     (hm : m = (Finset.max' (τ ∪ σ) he).succ) :
     (Finset.image (fun x => x + m) τ) ∩ (Finset.image (fun x => x + 2 * m) τ) = ∅ := by
-  by_contra neq; push_neg at neq
+  by_contra neq; push Not at neq
   rcases neq with ⟨x, xin⟩
   absurd Finset.mem_of_mem_inter_left xin
   apply shift_not_in; intro i
@@ -234,7 +237,7 @@ lemma general_polyhedra_is_polyhedra_ne (τ σ : Finset ℕ) (he : (τ ∪ σ).N
       ext x j
       have hns : x.1 ∉ σ := by
         intro hx
-        have hmem : x.1 ∈ σ ∩ τ1 := by simp [hx, x.2]
+        have hmem : x.1 ∈ σ ∩ τ1 := by simp [hx]
         rw [mt1emp] at hmem
         exact absurd hmem (by simp)
       simp [w, c, hns]
@@ -244,12 +247,12 @@ lemma general_polyhedra_is_polyhedra_ne (τ σ : Finset ℕ) (he : (τ ∪ σ).N
       ext x j
       have hns : x.1 ∉ σ := by
         intro hx
-        have hmem : x.1 ∈ σ ∩ τ2 := by simp [hx, x.2]
+        have hmem : x.1 ∈ σ ∩ τ2 := by simp [hx]
         rw [mt2emp] at hmem
         exact absurd hmem (by simp)
       have hnt : x.1 ∉ τ1 := by
         intro hx
-        have hmem : x.1 ∈ τ1 ∩ τ2 := by simp [hx, x.2]
+        have hmem : x.1 ∈ τ1 ∩ τ2 := by simp [hx]
         rw [t1t2emp] at hmem
         exact absurd hmem (by simp)
       simp [w, c, hns, hnt]
@@ -271,29 +274,29 @@ lemma general_polyhedra_is_polyhedra_ne (τ σ : Finset ℕ) (he : (τ ∪ σ).N
       ext x j
       have hns : x.1 ∉ σ := by
         intro hx
-        have hmem : x.1 ∈ σ ∩ τ1 := by simp [hx, x.2]
+        have hmem : x.1 ∈ σ ∩ τ1 := by simp [hx]
         rw [mt1emp] at hmem
         exact absurd hmem (by simp)
       rcases exist_of_mem_shift x.2 with ⟨a, eq⟩
       have hin : x.1 - m ∈ τ := by rw [eq]; simp
-      simp [mu, lamp, c, hns, hin]; rw [eq]; simp
+      simp [lamp, c, hns, hin]; rw [eq]; simp
     have eq3 : ∑ x : τ, (fun y => lamn y • cτ2 y) x = ∑ x ∈ τ2, (fun y => w y • c y) x := by
       rw [shift_sum τ (2 * m) (fun y => lamn y • cτ2 y)]
       nth_rw 2 [← Finset.sum_attach]; simp; congr
       ext x j
       have hns : x.1 ∉ σ := by
         intro hx
-        have hmem : x.1 ∈ σ ∩ τ2 := by simp [hx, x.2]
+        have hmem : x.1 ∈ σ ∩ τ2 := by simp [hx]
         rw [mt2emp] at hmem
         exact absurd hmem (by simp)
       have hnt : x.1 ∉ τ1 := by
         intro hx
-        have hmem : x.1 ∈ τ1 ∩ τ2 := by simp [hx, x.2]
+        have hmem : x.1 ∈ τ1 ∩ τ2 := by simp [hx]
         rw [t1t2emp] at hmem
         exact absurd hmem (by simp)
       rcases exist_of_mem_shift x.2 with ⟨a, eq⟩
       have hin : x.1 - 2 * m ∈ τ := by rw [eq]; simp
-      simp [mu, lamn, c, hns, hnt, hin]; rw [eq]; simp
+      simp [lamn, c, hns, hnt, hin]; rw [eq]; simp
     rw [← eq1, ← eq2, ← eq3] at xeq; simp at xeq
     simp; use lam; use (fun i => mu i); constructor
     · intro a ain; simp [mu, ain]; linarith [wnneg a]
@@ -378,7 +381,7 @@ theorem Farkas :
         rw [smul_smul, smul_smul, ← add_smul, add_comm]
       rw [aux1, aux2]
   have cn : c ∉ S := by
-    by_contra cn; simp only [Set.mem_setOf_eq, S] at cn;
+    by_contra cn; simp only [Set.mem_ofPred_eq, S] at cn;
     rcases cn with ⟨lam, mu, ⟨cn1, cn2⟩⟩
     apply h1; use lam; use mu
   obtain sep := geometric_hahn_banach_point_closed scon sc cn
@@ -409,7 +412,7 @@ theorem Farkas :
       intro t
       simp only [S]; use (fun j ↦ if j = i then t else 0); use 0;
       constructor; intro _; simp; simp only [Pi.zero_apply, zero_smul, sum_const_zero,
-        ite_smul, zero_add]; simp
+        ite_smul]; simp
     rw [le_antisymm_iff]; constructor
     · apply geq_tendsto_zero uleq
       intro t _
@@ -420,7 +423,7 @@ theorem Farkas :
     specialize sep2 (t • a i) (this t); rw [feq, inner_smul_right, real_inner_comm] at sep2
     linarith
   apply absurd h
-  push_neg; use d;
+  push Not; use d;
   constructor
   · intro i hi; specialize ha {val := i, property := hi}; simp [ha]
   constructor

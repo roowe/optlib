@@ -3,14 +3,17 @@ Copyright (c) 2024 Chenyi Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Chenyi Li
 -/
-import Mathlib.Analysis.InnerProductSpace.ProdL2
-import Mathlib.Analysis.Normed.Lp.ProdLp
-import Mathlib.Topology.MetricSpace.Sequences
-import Mathlib.Analysis.Convex.Deriv
-import Optlib.Function.KL
-import Optlib.Function.Proximal
-import Optlib.Differential.Subdifferential
-import Mathlib.Topology.EMetricSpace.Lipschitz
+module
+public import Mathlib.Analysis.InnerProductSpace.ProdL2
+public import Mathlib.Analysis.Normed.Lp.ProdLp
+public import Mathlib.Topology.MetricSpace.Sequences
+public import Mathlib.Analysis.Convex.Deriv
+public import Optlib.Function.KL
+public import Optlib.Function.Proximal
+public import Optlib.Differential.Subdifferential
+public import Mathlib.Topology.EMetricSpace.Lipschitz
+
+@[expose] public section
 
 /-!
 # Block Coordinate Descent
