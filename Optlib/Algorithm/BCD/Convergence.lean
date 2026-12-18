@@ -3,7 +3,10 @@ Copyright (c) 2024 Chenyi Li, Bowen Yang, Yifan Bai. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Chenyi Li, Bowen Yang, Yifan Bai
 -/
-import Optlib.Algorithm.BCD.Scheme
+module
+public import Optlib.Algorithm.BCD.Scheme
+
+@[expose] public section
 
 /-!
 # Block Coordinate Descent
@@ -39,7 +42,7 @@ variable {E : Type*} [NormedAddCommGroup E]
 lemma infEdist_bound {s : Set E} : ∀ x ∈ s, ENNReal.ofReal ‖x‖ ≥ Metric.infEDist 0 s := by
   by_cases hs : s = ∅
   simp [hs]
-  push_neg at hs
+  push Not at hs
   intro x xs
   have : Metric.infEDist 0 s ≤ edist 0 x := Metric.infEDist_le_edist_of_mem xs
   rw [← dist_zero_left]
@@ -105,13 +108,13 @@ theorem PALM_Descent (h : E → ℝ) {h' : E → E} (Lₕ : NNReal)
     ∀ (u : E), ∀ u₁ ∈ prox_set (fun a ↦ t * (σ a)) (u - t • (h' u)),
     h u₁ + σ u₁ ≤ h u + σ u - 1 / 2 * (1 / t - Lₕ) * ‖u₁ - u‖ ^ 2 := by
   intro u u₁ u₁prox
-  simp only [prox_set, prox_prop, isMinOn_iff, mem_univ, mem_setOf_eq] at u₁prox
+  simp only [prox_set, prox_prop, isMinOn_iff, mem_univ, mem_ofPred_eq] at u₁prox
   specialize u₁prox u trivial
   have : u - (u - t • h' u) = t • h' u := by abel
   rw [this] at u₁prox
   have : u₁ - (u - t • h' u) = (u₁ - u) + t • h' u := by abel
   rw [this] at u₁prox
-  simp [norm_add_sq_real, this] at u₁prox
+  simp [norm_add_sq_real] at u₁prox
   have ha : t * σ u₁ + ‖u₁ - u‖ ^ 2 / 2 +  ⟪u₁ - u, t • h' u⟫ ≤ t * σ u := by linarith [u₁prox]
   rw [inner_smul_right] at ha
   have : t * (‖u₁ - u‖ ^ 2 / (2 * t)) = ‖u₁ - u‖ ^ 2 / 2 := by field_simp
@@ -430,9 +433,7 @@ theorem Ψ_subdiff_bound (γ : ℝ) (hγ : γ > 1)
         _ = l * ‖WithLp.snd (alg.z (k + 1) - alg.z k)‖ := by
               congr 1
               rw [hpair]
-              simpa [BCD.z] using
-                (WithLp.norm_toLp_snd (p := 2) (α := E) (β := F)
-                  (alg.y (k + 1) - alg.y k))
+              simp [BCD.z]
         _ ≤ l * ‖alg.z (k + 1) - alg.z k‖ := by
               exact mul_le_mul_of_nonneg_left (snd_norm_le_prod_L2 _) (le_of_lt alg.lpos)
     calc
@@ -575,7 +576,7 @@ lemma fconv (γ : ℝ) (hγ : γ > 1) (ck : ∀ k, alg.c k = 1 / (γ * l)) (dk :
             apply mul_le_mul;trivial;apply hbd b;apply norm_nonneg
             apply le_of_lt ;apply div_pos epos Cpos
           _ = ε:= div_mul_cancel₀ ε (by linarith [Cpos])
-      push_neg at Cpos
+      push Not at Cpos
       use 0; rintro b _
       rw [ck]
       calc
@@ -798,7 +799,7 @@ lemma gconv (γ : ℝ) (hγ : γ > 1) (ck: ∀ k, alg.c k = 1 / (γ * l)) (dk: �
             apply le_of_lt ;apply div_pos epos Cpos
           _=ε:= by
             refine div_mul_cancel₀ ε ?h;linarith [Cpos]
-      · push_neg at Cpos
+      · push Not at Cpos
         use 100000
         rintro b _
         rw [dk]
@@ -916,7 +917,7 @@ lemma limitset_property_1 (γ : ℝ) (hγ : γ > 1)
   --the folllowing shows that limit_set BCD.z ⊆ critial_point BCD.ψ
   intro z_ ha
   rcases MapClusterPt.tendsto_subseq ha with ⟨φ,monoφ,conv⟩
-  apply Set.mem_setOf.mpr; rw [subdifferential,Set.mem_setOf]
+  apply Set.mem_ofPred.mpr; rw [subdifferential,Set.mem_ofPred]
   use fun n ↦ alg.z (φ (n+1))
   constructor; exact (tendsto_add_atTop_iff_nat 1).mpr conv
   constructor; exact (tendsto_add_atTop_iff_nat 1).mpr (psiconv γ hγ ck dk φ z_ monoφ conv bd lbdψ)
@@ -999,7 +1000,7 @@ lemma limitset_property_3 (γ : ℝ) (hγ : γ > 1)
   constructor; exact (limitset_property_1 γ hγ ck dk bd lbdψ).1
   rw [isPreconnected_closed_iff]
   --construct closed A,B such that A∩B=∅,A∪B=limit_set
-  by_contra nonconnect; push_neg at nonconnect
+  by_contra nonconnect; push Not at nonconnect
   rcases nonconnect with ⟨a, b, closea, closeb, sub_ab, nez_a, nez_b, nz_ab⟩
   let A := (limit_set alg.z) ∩ a
   let B := (limit_set alg.z) ∩ b
@@ -1046,7 +1047,7 @@ lemma limitset_property_3 (γ : ℝ) (hγ : γ > 1)
   --eventually alg.z falls in U or V
   have U_V_prop : ∃ k0, ∀ k, (k0 ≤ k) -> (alg.z k ∈ U) ∨ (alg.z k ∈ V) := by
     by_contra h
-    push_neg at h
+    push Not at h
     let W : ℕ → ℕ := fun n ↦ Nat.recOn n (Classical.choose (h 0))
       fun n p ↦ (Classical.choose (h (p + 1)))
     obtain monoW : StrictMono W :=
@@ -1076,8 +1077,8 @@ lemma limitset_property_3 (γ : ℝ) (hγ : γ > 1)
         simp; use 1; rintro n len
         have key : 1 / 4 ≤ ω ((alg.z ∘ W) (α n - 1 + 1)) :=by
           obtain ht := (Classical.choose_spec (h (W (α n - 1) +1))).2.1
-          rw [Set.mem_setOf] at ht
-          push_neg at ht; exact ht
+          rw [Set.mem_ofPred] at ht
+          push Not at ht; exact ht
         rw [← tsub_add_cancel_iff_le.mpr (Nat.one_le_of_lt (monoa len))]
         simp at key; exact key
       linarith [A0 z_ zA]
@@ -1086,8 +1087,8 @@ lemma limitset_property_3 (γ : ℝ) (hγ : γ > 1)
         simp; use 1; rintro n len
         have key : ω ((alg.z ∘ W) (α n - 1 + 1)) ≤ 3 / 4 :=by
           obtain ht := (Classical.choose_spec (h (W (α n -1) +1))).2.2
-          rw [Set.mem_setOf] at ht
-          push_neg at ht; exact ht
+          rw [Set.mem_ofPred] at ht
+          push Not at ht; exact ht
         rw [← tsub_add_cancel_iff_le.mpr (Nat.one_le_of_lt (monoa len))]
         simp at key; exact key
       linarith [B1 z_ zB]
@@ -1124,7 +1125,7 @@ lemma limitset_property_3 (γ : ℝ) (hγ : γ > 1)
       | succ n ih =>
         rcases hk0 (M + n + 1) ((Nat.le_max_left _ _).trans (Nat.le_add_right M (n + 1))) with nU | nV
         · exact nU
-        · rw [mem_setOf] at ih nV
+        · rw [mem_ofPred] at ih nV
           linarith [(abs_lt.mp (key (M + n)
             ((Nat.le_max_right k0 N).trans (Nat.le_add_right M n)))).2, ih, nV]
     rintro n Mlen; rw [← Nat.add_sub_of_le Mlen]; apply this (n - M)
@@ -1134,7 +1135,7 @@ lemma limitset_property_3 (γ : ℝ) (hγ : γ > 1)
       | zero => exact MV
       | succ n ih =>
         rcases hk0 (M + n + 1) ((Nat.le_max_left _ _).trans (Nat.le_add_right M (n + 1))) with nU | nV
-        · rw [mem_setOf] at ih nU
+        · rw [mem_ofPred] at ih nU
           linarith [(abs_lt.mp (key (M + n)
             ((Nat.le_max_right k0 N).trans (Nat.le_add_right M n)))).1,ih,nU]
         · exact nV
@@ -1148,7 +1149,7 @@ lemma limitset_property_3 (γ : ℝ) (hγ : γ > 1)
       apply le_of_tendsto (continuous_iff_seqContinuous.mp (contω) conv)
       simp; use M; rintro b Mleb
       have g := h1 (φ b) (Mleb.trans (StrictMono_nat φ monoφ b))
-      rw [mem_setOf] at g; simp at g; apply le_of_lt g
+      rw [mem_ofPred] at g; simp at g; apply le_of_lt g
     linarith [this, B1 z_ inB]
   · rcases nez_a with ⟨z_, inA⟩
     have : z_∈limit_set alg.z:= mem_of_mem_inter_left inA
@@ -1157,7 +1158,7 @@ lemma limitset_property_3 (γ : ℝ) (hγ : γ > 1)
       apply ge_of_tendsto (continuous_iff_seqContinuous.mp (contω) conv)
       simp; use M; rintro b Mleb
       have g := h2 (φ b) (Mleb.trans (StrictMono_nat φ monoφ b))
-      rw [mem_setOf] at g; apply le_of_lt g
+      rw [mem_ofPred] at g; apply le_of_lt g
     linarith [this,A0 z_ inA]
 
 
@@ -1171,7 +1172,7 @@ lemma limitset_property_4 (γ : ℝ) (hγ : γ > 1)
       antitone_nat_of_succ_le (Sufficient_Descent2 γ hγ ck dk)
     rcases tendsto_atTop_of_antitone monopsi with h1 | h2
     obtain notbd := Filter.not_bddBelow_of_tendsto_atBot h1
-    apply absurd notbd; push_neg
+    apply absurd notbd; push Not
     exact BddBelow.mono (by simp; apply range_comp_subset_range) lbdψ; exact h2
   rcases decent_ψ with ⟨ψ_final, hψ⟩
   -- show that ψ_final is what we need
@@ -1281,7 +1282,7 @@ theorem Limited_length (γ : ℝ) (hγ : γ > 1)
       simp at ieq; exact ⟨l2, fun k kgt ↦ (ieq k (le_of_lt kgt))⟩
     -- have active (n:ℕ) (ngt0 : n>0) : alg.z n ∈ active_domain alg.ψ := by
     --   simp [active_domain]
-    --   push_neg
+    --   push Not
     --   rcases Ψ_subdiff_bound γ hγ ck dk with ⟨_,_,ex⟩
     --   rcases ex (n-1) with ⟨ d,din,_⟩
     --   have : d ∈ subdifferential alg.ψ (alg.z n) := by
@@ -1414,7 +1415,7 @@ theorem Limited_length (γ : ℝ) (hγ : γ > 1)
       exact hspos _ _
     use sum LL + 2 * c 0 + C * a 0
     exact fun n ↦ by linarith [hs n, hbd' n]
-  push_neg at h; rcases h with ⟨n,eq⟩
+  push Not at h; rcases h with ⟨n,eq⟩
   let N := α n
   have eq0 : ∀ i ≥ N, alg.z (i + 1) = alg.z i := by
     intro i ige
@@ -1425,7 +1426,7 @@ theorem Limited_length (γ : ℝ) (hγ : γ > 1)
           congr; exact Eq.symm (Nat.add_sub_of_le kge)
         _ ≤ alg.ψ (alg.z N) := by apply monopsi
         _ ≤ alg.ψ (z_) := eq
-      by_contra con; push_neg at con
+      by_contra con; push Not at con
       rcases final k with ⟨w,kleaw⟩
       have : alg.ψ z_≤ alg.ψ (alg.z k) := by
         apply le_of_tendsto psiconv
@@ -1454,7 +1455,7 @@ theorem Limited_length (γ : ℝ) (hγ : γ > 1)
   intro n; by_cases nlen : n ≤ N
   · refine Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono nlen) ?_
     exact fun a _ _ ↦norm_nonneg (alg.z (a + 1) - alg.z a)
-  push_neg at nlen
+  push Not at nlen
   have eq0 : ∑ i ∈ (Finset.range n \ Finset.range N), ‖alg.z (i + 1) - alg.z i‖ = 0 := by
     apply Finset.sum_eq_zero; rintro x xin; simp at xin
     exact norm_sub_eq_zero_iff.mpr (eq0 x xin.2)

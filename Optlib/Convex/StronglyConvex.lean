@@ -3,9 +3,12 @@ Copyright (c) 2023 Chenyi Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Chenyi Li, Ziyu Wang
 -/
-import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Analysis.Convex.Strong
-import Optlib.Function.Lsmooth
+module
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.Convex.Strong
+public import Optlib.Function.Lsmooth
+
+@[expose] public section
 
 /-!
   the properties of strongly convex function and gradient descent method

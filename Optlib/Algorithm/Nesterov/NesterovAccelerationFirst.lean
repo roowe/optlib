@@ -3,7 +3,10 @@ Copyright (c) 2024 Yuxuan Wu, Chenyi Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Yuxuan Wu, Chenyi Li
 -/
-import Optlib.Function.Proximal
+module
+public import Optlib.Function.Proximal
+
+@[expose] public section
 
 /-!
 # NesterovAccelerationFirst
@@ -115,7 +118,7 @@ theorem Nesterov_first_converge (minφ : IsMinOn (f + h) univ xm) :
       _ ≤ φ z + (1 / alg.t k) *
           ⟪alg.x (k + 1) - alg.y k, z - alg.x (k + 1)⟫
           + (1 / (2 * alg.t k)) * ‖alg.x (k + 1) - alg.y k‖ ^ 2 := by
-        rw [add_comm _ (h z)]; repeat rw [← add_assoc]; repeat apply add_le_add_right
+        rw [add_comm _ (h z)]; repeat rw [← add_assoc]
         simp [φ]; rw [add_comm _ (h z), add_assoc]; apply add_le_add_right
         apply Convex_first_order_condition'
         exact alg.h₁ (alg.y k); exact alg.convf; repeat simp
@@ -162,7 +165,7 @@ theorem Nesterov_first_converge (minφ : IsMinOn (f + h) univ xm) :
   let v := fun k : ℕ+ ↦ alg.x (k - 1) + (1 / (alg.γ (k - 1))) • (alg.x k - alg.x (k - 1))
   have eq : ∀ k : ℕ+, alg.y k = (1 - alg.γ k) • alg.x k + (alg.γ k) • (v k) := by
     intro k
-    simp [φ, v]; rw [alg.update1 k, sub_smul, sub_add_eq_add_sub, ← smul_add, ← add_sub, one_smul]
+    simp [v]; rw [alg.update1 k, sub_smul, sub_add_eq_add_sub, ← smul_add, ← add_sub, one_smul]
     rw [add_left_cancel_iff, ← smul_sub, mul_div_assoc, ← smul_eq_mul, smul_assoc]
     have h2 : ((1 - alg.γ (k - 1)) / alg.γ (k - 1)) • (alg.x k - alg.x (k - 1)) =
         alg.x (k - 1) + (alg.γ (k - 1))⁻¹ • (alg.x k - alg.x (k - 1)) - alg.x k := by
@@ -260,7 +263,7 @@ theorem Nesterov_first_converge (minφ : IsMinOn (f + h) univ xm) :
       + ‖v (Nat.toPNat' (n + 1)) - xm‖ ^ 2
   have nrdiff (n : ℕ+) : nr n - nr (n - 1) ≤ 0 := by
     specialize decrease n; simp [nr]; rw [Nat.sub_add_cancel]; simp
-    exact decrease; apply PNat.one_le
+    exact decrease; exact n.pos
   intro k
   have bound : nr k - nr 0 ≤ 0 := by
     rw [← Finset.sum_range_sub]

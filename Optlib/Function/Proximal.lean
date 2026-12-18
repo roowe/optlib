@@ -3,12 +3,15 @@ Copyright (c) 2024 Shengyang Xu, Chenyi Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Shengyang Xu, Chenyi Li
 -/
-import Mathlib.Topology.Semicontinuity.Basic
-import Mathlib.Analysis.Convex.Basic
-import Optlib.Convex.Subgradient
-import Optlib.Function.Lsmooth
-import Optlib.Convex.StronglyConvex
-import Optlib.Function.MinimaClosedFunction
+module
+public import Mathlib.Topology.Semicontinuity.Basic
+public import Mathlib.Analysis.Convex.Basic
+public import Optlib.Convex.Subgradient
+public import Optlib.Function.Lsmooth
+public import Optlib.Convex.StronglyConvex
+public import Optlib.Function.MinimaClosedFunction
+
+@[expose] public section
 
 set_option linter.unusedVariables false
 
@@ -43,6 +46,7 @@ variable [ProperSpace E]
 /-
   The existence of the proximal for proper lower-semi-continuous function
 -/
+omit [InnerProductSpace ℝ E] [CompleteSpace E] in
 theorem prox_set_compact_of_lowersemi (f : E → ℝ) (hc : LowerSemicontinuous f)
     (lbdf : BddBelow (f '' univ)) :
     ∀ x, Nonempty (prox_set f x) ∧ IsCompact (prox_set f x) := by
@@ -132,7 +136,7 @@ theorem prox_set_compact_of_lowersemi (f : E → ℝ) (hc : LowerSemicontinuous 
       linarith
     · have gwnin : g x < g w := by
         simp [g, S] at hw; simp [g]; exact hw
-      have gxin : g x ∈ ImS := by use x; simp [g, ImS, S]
+      have gxin : g x ∈ ImS := by use x; simp [g, S]
       have legw : sInf ImS ≤ g w := by
         rw [Real.sInf_le_iff S_bddbelow neImS]
         intro _ epos; use g x; use gxin; linarith
@@ -267,7 +271,7 @@ theorem prox_set_compact_of_convex (f : E → ℝ) (hc : ContinuousOn f univ)
         linarith
       · have gwnin : g z < g w := by
           simp [S] at hw; simp [g]; exact hw
-        have gzin : g z ∈ ImS := by use z; simp [ImS, S]
+        have gzin : g z ∈ ImS := by use z; simp [S]
         have legw : sInf ImS ≤ g w := by
           rw [Real.sInf_le_iff S_bddbelow neImS]
           intro _ epos; use g z; use gzin; linarith
@@ -293,6 +297,7 @@ theorem prox_set_compact_of_convex (f : E → ℝ) (hc : ContinuousOn f univ)
     simp only [Set.Iic_subset_Iic]
     exact minima z
 
+omit [InnerProductSpace ℝ E] [CompleteSpace E] in
 theorem prox_well_define (f : E → ℝ) (hc : LowerSemicontinuous f) (lbdf : BddBelow (f '' univ)) :
     ∀ x, ∃ y, prox_prop f x y := by
   intro x
@@ -554,7 +559,7 @@ theorem prox_iff_subderiv (f : E → ℝ) (hfun : ConvexOn ℝ univ f) :
     fun_prop
   show 0 ∈ SubderivAt (f + g) u ↔ x - u ∈ SubderivAt f u
   have : SubderivAt (f + g) u = SubderivAt (g + f) u := by
-    unfold SubderivAt; ext z; rw [Set.mem_setOf, Set.mem_setOf];
+    unfold SubderivAt; ext z; rw [Set.mem_ofPred, Set.mem_ofPred];
     constructor
     repeat
     unfold HasSubgradientAt; intro hy y; specialize hy y; simp at hy ⊢; linarith
