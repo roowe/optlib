@@ -42,5 +42,6 @@
 | `08-full-build.md` | 4 | 全量构建、声明差异与扫描 | 完成 |
 | `09-review-release.md` | 5 | doc-gen4 核对、状态更新与独立复核 | 完成 |
 | `10-warnings.md` | 6 | 清理 v4.36 模块系统与弃用 warning | 完成 |
+| `11-docgen4.md` | 7 | 升级 doc-gen4 并生成 `Optlib:docs` | 完成 |
 
 任务文件在实际开工时创建；任务的依赖层顺序见迁移计划第 5 节。
