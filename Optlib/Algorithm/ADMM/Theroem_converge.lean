@@ -3,14 +3,11 @@ Copyright (c) 2024 Zichen Wang, Yifan Bai, Pengfei Hao, Yuqing Gao, Zaiwen Wen. 
 Released under Apache 2.0 license as described in the file LICENSE.
 Author: Zichen Wang, Yifan Bai, Pengfei Hao, Yuqing Gao, Anqing Shen, Zaiwen Wen
 -/
-module
-public import Optlib.Function.Proximal
-public import Mathlib.Topology.MetricSpace.Sequences
-public import Optlib.Algorithm.ADMM.Lemma
-public import Optlib.Algorithm.ADMM.Scheme
-public import Optlib.Convex.ImageSubgradientClosed
-
-@[expose] public section
+import Optlib.Function.Proximal
+import Mathlib.Topology.MetricSpace.Sequences
+import Optlib.Algorithm.ADMM.Lemma
+import Optlib.Algorithm.ADMM.Scheme
+import Optlib.Convex.ImageSubgradientClosed
 
 noncomputable section
 
@@ -576,7 +573,7 @@ lemma times_eq : (range (fun n => (x₁ n,  x₂ n, y n ) ))
    simp [range]
    intro x hx
    dsimp at hx
-   simp only [mem_prod, mem_ofPred_eq]
+   simp only [mem_prod, mem_setOf_eq]
    rcases hx with ⟨n , hn⟩
    have h1 : x₁ n = x.1 := hn.symm ▸ rfl
    have h2 : x₂ n = x.2.1 := hn.symm ▸ rfl
@@ -653,7 +650,7 @@ def φ₁' [Setting E₁ E₂ F admm admm_kkt] : ℕ → ℕ+ := by
 
 local notation "φ₁" => φ₁' fullrank₁ fullrank₂
 
-lemma φ₁_equ [Setting E₁ E₂ F admm admm_kkt] : ∀ n : ℕ , φ₁ n = φ (n + 1) := by
+lemma φ₁_equ [Setting E₁ E₂ F admm admm_kkt] [Setting E₁ E₂ F admm admm_kkt] : ∀ n : ℕ , φ₁ n = φ (n + 1) := by
    intro n
    have : φ (n + 1) > 0 := by
       calc φ (n + 1)
@@ -1134,7 +1131,7 @@ lemma Φ_bddbelow [Setting E₁ E₂ F admm (admm_kkt₁ fullrank₁ fullrank₂
       BddBelow (range (fun n ↦ Φ (n + 1))) := by
    simp [BddBelow , lowerBounds]
    use 0
-   simp only [mem_ofPred_eq]
+   simp only [mem_setOf_eq]
    intro a
    apply Φ_is_nonneg (a+1)
 

@@ -3,14 +3,11 @@ Copyright (c) 2024 Zichen Wang, Yifan Bai, Pengfei Hao, Yuqing Gao, Anqing Shen.
 Released under Apache 2.0 license as described in the file LICENSE.
 Author: Zichen Wang, Yifan Bai, Pengfei Hao, Yuqing Gao, Anqing Shen
 -/
-module
-public import Mathlib.Topology.MetricSpace.Sequences
-public import Optlib.Algorithm.ADMM.Scheme
-public import Optlib.Algorithm.ADMM.Inv_bounded
-public import Optlib.Convex.FiniteDimensionalConvexFunctionsLocallyLipschitz
-public import Optlib.Convex.Subgradient
-
-@[expose] public section
+import Mathlib.Topology.MetricSpace.Sequences
+import Optlib.Algorithm.ADMM.Scheme
+import Optlib.Algorithm.ADMM.Inv_bounded
+import Optlib.Convex.FiniteDimensionalConvexFunctionsLocallyLipschitz
+import Optlib.Convex.Subgradient
 
 noncomputable section
 
@@ -850,7 +847,7 @@ lemma subgradientAt_mono_u [Setting E₁ E₂ F admm admm_kkt] : ∀ n : ℕ+,
       (0 : ℝ) ≤ (inner ℝ (u (n) + A₁† y') (x₁ (n) - x₁')) := by
    intro n
    calc
-      _= inner ℝ (u (n) - (- A₁† y')) (x₁ (n) - x₁') := by simp
+      _= inner ℝ (u (n) - (- A₁† y')) (x₁ (n) - x₁') := by simp[v]
       _≥ (0 : ℝ) := by
          apply subgradientAt_mono
          apply u_inthesubgradient
@@ -1241,7 +1238,7 @@ lemma Φ_isdescending_inequ5' [Setting E₁ E₂ F admm admm_kkt]: ∀ n : ℕ+,
       - 2 * (1-τ) * ρ * ‖A₁ (x₁ (n+1)) + A₂ (x₂ (n+1)) - b‖^2
       + 2 * M (n+1)
       - 1 * ρ * ((‖A₂ (x₂ (n+1) - x₂ n)‖^2 + ‖A₂ (e₂ (n+1))‖^2 - ‖A₂ (e₂ n)‖^2))
-      := by nth_rw 2 [div_eq_mul_inv]; rw [one_mul]; nth_rw 3 [pow_two]; simp
+      := by nth_rw 2 [div_eq_mul_inv]; rw [one_mul]; nth_rw 3 [pow_two]; simp [inv_mul_cancel]
             left; rw [mul_assoc]
             nth_rw 2 [← mul_assoc]
             nth_rw 2 [← mul_assoc]

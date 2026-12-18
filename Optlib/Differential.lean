@@ -1,5 +1,4 @@
-module
-public import Optlib.Differential.Calculation
-public import Optlib.Differential.GradientDiv
-public import Optlib.Differential.Lemmas
-public import Optlib.Differential.Subdifferential
+import Optlib.Differential.Calculation
+import Optlib.Differential.GradientDiv
+import Optlib.Differential.Lemmas
+import Optlib.Differential.Subdifferential

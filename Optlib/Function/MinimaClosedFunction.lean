@@ -3,14 +3,11 @@ Copyright (c) 2023 Wanyi He. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Wanyi He
 -/
-module
-public import Mathlib.Analysis.Convex.Basic
-public import Mathlib.Topology.MetricSpace.Basic
-public import Mathlib.Topology.MetricSpace.Bounded
-public import Mathlib.Topology.Semicontinuity.Basic
-public import Mathlib.Topology.Sequences
-
-@[expose] public section
+import Mathlib.Analysis.Convex.Basic
+import Mathlib.Topology.MetricSpace.Basic
+import Mathlib.Topology.MetricSpace.Bounded
+import Mathlib.Topology.Semicontinuity.Basic
+import Mathlib.Topology.Sequences
 
 /-!
   the Weierstrass theorem
@@ -64,7 +61,6 @@ variable [FirstCountableTopology E] [FirstCountableTopology F]
 
 /- If a premiage of `f` is nonempty and compact,
   then its minimum point set `{x | IsMinOn f univ x}` is nonempty -/
-omit [DenselyOrdered F] in
 theorem IsMinOn.of_isCompact_preimage (hf : LowerSemicontinuous f) {y : F}
     (h1 : (f ⁻¹' Set.Iic y).Nonempty) (h2 : IsCompact (f ⁻¹' Set.Iic y)) :
     ∃ x, IsMinOn f univ x := by
@@ -91,7 +87,6 @@ theorem IsMinOn.of_isCompact_preimage (hf : LowerSemicontinuous f) {y : F}
 /- If a premiage of `f` is nonempty and compact,
   then its minimum point set `{x | IsMinOn f univ x}` is compact -/
 
-omit [DenselyOrdered F] in
 theorem IsCompact_isMinOn_of_isCompact_preimage (hf : LowerSemicontinuous f) {y : F}
     (h1 : (f ⁻¹' Set.Iic y).Nonempty) (h2 : IsCompact (f ⁻¹' Set.Iic y)) :
     IsCompact {x | IsMinOn f univ x} := by

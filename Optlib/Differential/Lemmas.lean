@@ -3,14 +3,11 @@ Copyright (c) 2023 Chenyi Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Chenyi Li
 -/
-module
-public import Mathlib.Analysis.Calculus.Deriv.MeanValue
-public import Mathlib.Analysis.Calculus.ContDiff.Defs
-public import Mathlib.Topology.Semicontinuity.Basic
-public import Mathlib.Analysis.Normed.Lp.ProdLp
-public import Optlib.Differential.Calculation
-
-@[expose] public section
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.ContDiff.Defs
+import Mathlib.Topology.Semicontinuity.Basic
+import Mathlib.Analysis.Normed.Lp.ProdLp
+import Optlib.Differential.Calculation
 
 /-!
 # Lemmas
@@ -56,7 +53,7 @@ lemma bounded_lowersemicontinuous_to_epi_closed (f : E → ℝ) (hc : LowerSemic
       rw [this.tendsto_iff (nhds_basis_Ioo_pos p.2)]
       simp
   have ieq1 : f p.1 ≤ linf := by
-    by_contra h; push Not at h
+    by_contra h; push_neg at h
     let t := (linf + f p.1) / 2
     have tin : t < f p.1 := add_div_two_lt_right.2 h
     specialize hc t tin
@@ -113,7 +110,7 @@ theorem ContinuousAt_Convergence (h : ContinuousAt f x) : ∀ ε > (0 : ℝ), �
   exact half_pos dpos
   intro x' x1le
   have H1: x' ∈ Metric.ball x δ := by
-    rw [Metric.ball, Set.mem_ofPred, dist_comm, dist_eq_norm_sub]
+    rw [Metric.ball, Set.mem_setOf, dist_comm, dist_eq_norm_sub]
     apply lt_of_le_of_lt x1le
     exact half_lt_self dpos
   exact LT.lt.le (h H1)
@@ -133,11 +130,11 @@ theorem Convergence_ContinuousAt (h: ∀ ε > (0 : ℝ), ∃ δ > (0 : ℝ), ∀
   rw [Set.subset_def]
   intro x' x1mem
   have : ‖x - x'‖ ≤ δ := by
-    rw [Metric.ball, Set.mem_ofPred, dist_comm, dist_eq_norm_sub] at x1mem
+    rw [Metric.ball, Set.mem_setOf, dist_comm, dist_eq_norm_sub] at x1mem
     exact LT.lt.le x1mem
   specialize h x' this
   have H1: f x' ∈  Metric.ball (f x) ε := by
-    rw [Metric.ball, Set.mem_ofPred, dist_eq_norm_sub]
+    rw [Metric.ball, Set.mem_setOf, dist_eq_norm_sub]
     apply lt_of_le_of_lt h (half_lt_self epos)
   exact bmem H1
 
@@ -226,7 +223,7 @@ theorem HasFDeriv_Convergence (h: HasFDerivAt f (f' x) x) :
     rw [← dist_eq_norm] at xnhds
     apply lt_of_le_of_lt xnhds (half_lt_self e1pos)
   have h₃: x' ∈ t := h₁ h₂
-  rw [Set.mem_ofPred] at h₃
+  rw [Set.mem_setOf] at h₃
   rw [norm_sub_rev x]
   exact h₃
 
@@ -243,10 +240,10 @@ theorem Convergence_HasFDeriv (h : ∀ ε > (0 : ℝ), ∃ δ > (0 : ℝ), ∀ (
   apply dpos
   intro x' x1mem
   have h1: ‖x - x'‖ ≤ δ:= by
-    rw [Metric.ball, Set.mem_ofPred, dist_comm, dist_eq_norm] at x1mem
+    rw [Metric.ball, Set.mem_setOf, dist_comm, dist_eq_norm] at x1mem
     exact LT.lt.le x1mem
   specialize h x' h1
-  rw[Set.mem_ofPred, norm_sub_rev x']
+  rw[Set.mem_setOf, norm_sub_rev x']
   apply h
 
 theorem HasFDeriv_iff_Convergence_Point {f'x : (E →L[ℝ] ℝ)}:

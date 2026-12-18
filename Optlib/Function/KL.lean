@@ -3,13 +3,9 @@ Copyright (c) 2024 Zichen Wang, Yifan Bai, Chenyi Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Author: Zichen Wang, Yifan Bai, Chenyi Li
 -/
-module
-public import Mathlib.Analysis.Calculus.ContDiff.Operations
-public import Mathlib.Analysis.Calculus.ContDiff.Basic
-public import Optlib.Function.Proximal
-public import Optlib.Differential.Subdifferential
-
-@[expose] public section
+import Mathlib.Analysis.Calculus.ContDiff.Basic
+import Optlib.Function.Proximal
+import Optlib.Differential.Subdifferential
 
 open Filter BigOperators Set Topology
 noncomputable section
@@ -61,14 +57,14 @@ theorem GraphOfSubgradientIsClosed {f : E → ℝ}
     (hconv : Tendsto (fun n => (xn n , un n)) atTop (𝓝 (x, u)))
     (hf : Tendsto (fun n => f (xn n)) atTop (𝓝 (f x))) :
     (x, u) ∈ subdifferential_Graph f := by
-  rw [subdifferential_Graph',mem_ofPred_eq]
+  rw [subdifferential_Graph',mem_setOf_eq]
   simp only
   rw [← closure_closure,mem_closure_iff_seq_limit]
   use fun n => (xn n , f (xn n), un n)
   constructor
   · intro n
     have := hx n
-    rw [subdifferential_Graph',mem_ofPred_eq] at this
+    rw [subdifferential_Graph',mem_setOf_eq] at this
     exact this
   rw [nhds_prod_eq,Filter.tendsto_prod_iff'] at hconv;
   simp at hconv
@@ -89,7 +85,7 @@ lemma desingularizing_function_is_nonneg (φ : ℝ → ℝ) (η : ℝ) (h : φ �
     intro y hy
     by_cases hy0 : y = 0
     rwa [hy0]
-    push Not at hy0
+    push_neg at hy0
     -- have hy1: y ∈ Ioc 0 x := ⟨lt_of_le_of_ne hy.1 (id (Ne.symm hy0)), hy.2⟩
     have cont_φ := ContDiffOn.continuousOn h₃
     have isopen : IsOpen (Ioo 0 η) := isOpen_Ioo
@@ -97,7 +93,7 @@ lemma desingularizing_function_is_nonneg (φ : ℝ → ℝ) (η : ℝ) (h : φ �
     · simp [hyx]
       apply (IsOpen.continuousOn_iff isopen).1 cont_φ
       exact ⟨hx₁, hx₂⟩
-    · push Not at hyx
+    · push_neg at hyx
       have hy2 : y ∈ Ioo 0 x := ⟨lt_of_le_of_ne hy.1 (id (Ne.symm hy0)), lt_of_le_of_ne hy.2 hyx⟩
       apply (IsOpen.continuousOn_iff isopen).1 cont_φ
       use hy2.1
@@ -199,7 +195,7 @@ lemma const_mul_edist_ge_one {c : ℝ} {ed : ENNReal} (hpos : c > 0)
   by_cases hed' : ed = ⊤
   have : ENNReal.ofReal c⁻¹ * ed = ⊤ := by
     rw [hed']; refine ENNReal.mul_top ?h; simpa
-  rw [this]; simp; push Not at hed'
+  rw [this]; simp; push_neg at hed'
   calc
     _ ≥ ENNReal.ofReal c⁻¹ * ENNReal.ofReal c := mul_le_mul_right hed (ENNReal.ofReal c⁻¹)
     _ = ENNReal.ofReal 1 := by
@@ -291,7 +287,7 @@ lemma real_geq_ennreal_ofreal_geq {a b : ℝ} {c : ENNReal} (hgeq : a ≥ b) (ap
   by_cases hc : c = 0
   rw [hc]
   simp
-  push Not at hc
+  push_neg at hc
   by_cases hctop : c = ⊤
   rw [hctop]
   have ha : (ENNReal.ofReal a) * ⊤ = ⊤ := by
@@ -299,7 +295,7 @@ lemma real_geq_ennreal_ofreal_geq {a b : ℝ} {c : ENNReal} (hgeq : a ≥ b) (ap
     simpa
   rw [ha]
   simp
-  push Not at hctop
+  push_neg at hctop
   exact mul_le_mul_left (ENNReal.ofReal_le_ofReal hgeq) c
 
 end aux_lemma_uniform_KL
@@ -426,7 +422,7 @@ theorem uniformized_KL_property {f : E → ℝ} {Ω : Set E} (h_compact : IsComp
         intro c hc
         exact this c ((Set.Finite.mem_toFinset ht2).1 hc)
       -- have h₂ : ∀ (x : ℝ), 0 < x → x < η_min → 0 < φ_sum x := by
-      --   intro x hx1 hx2; simp
+      --   intro x hx1 hx2; simp [φ_sum]
       --   apply Finset.sum_pos
       --   intro c hc
       --   have xleq : x < η c := by
@@ -453,7 +449,7 @@ theorem uniformized_KL_property {f : E → ℝ} {Ω : Set E} (h_compact : IsComp
         rw [ContinuousAt]
         have : φ_sum = (fun c => ∑ x ∈ ht2.toFinset, φ x c) := by ext c; simp [φ_sum]
         rw [this]
-        simp
+        simp [φ_sum]
         apply tendsto_finsetSum
         intro c hc
         obtain cont := (hφ c (mem_t_in_Ω c hc)).2.2.2.1
@@ -585,7 +581,7 @@ theorem uniformized_KL_property {f : E → ℝ} {Ω : Set E} (h_compact : IsComp
 --         sorry
 --       rw [hh]
 --       simp
---     · push Not at h_empty
+--     · push_neg at h_empty
 --       have h_not_bot: Metric.infEDist 0 (subdifferential f x) ≠ ⊥ := by sorry
 --       sorry
 --     -- by_cases h_empty : Metric.infEDist 0 (subdifferential f x) = ∅

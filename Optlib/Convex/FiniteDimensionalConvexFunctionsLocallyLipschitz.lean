@@ -3,19 +3,16 @@ Copyright (c) 2024 Zichen Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Zichen Wang
 -/
-module
-public import Mathlib.Topology.EMetricSpace.Lipschitz
-public import Mathlib.Analysis.Convex.Function
-public import Mathlib.Analysis.Normed.Group.Basic
-public import Mathlib.Analysis.InnerProductSpace.Basic
-public import Mathlib.Topology.MetricSpace.Sequences
-public import Mathlib.Analysis.Convex.Caratheodory
-public import Mathlib.Analysis.Normed.Lp.PiLp
-public import Mathlib.Topology.Algebra.Module.FiniteDimension
-public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Optlib.Function.L1Space
-
-@[expose] public section
+import Mathlib.Topology.EMetricSpace.Lipschitz
+import Mathlib.Analysis.Convex.Function
+import Mathlib.Analysis.Normed.Group.Basic
+import Mathlib.Analysis.InnerProductSpace.Basic
+import Mathlib.Topology.MetricSpace.Sequences
+import Mathlib.Analysis.Convex.Caratheodory
+import Mathlib.Analysis.Normed.Lp.PiLp
+import Mathlib.Topology.Algebra.Module.FiniteDimension
+import Mathlib.Analysis.InnerProductSpace.PiL2
+import Optlib.Function.L1Space
 
 /-!
 # Finite-Dimensional Convex Functions and Their Lipschitz Properties
@@ -76,7 +73,7 @@ lemma Bounded_of_UpperBounded (hf : ConvexOn ℝ (ball x₀ r) f)
   dsimp [BddAbove,upperBounds]at f_upperbounded
   rcases f_upperbounded with ⟨m,hm⟩
   simp only [mem_image, mem_ball, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂,
-    mem_ofPred_eq] at hm
+    mem_setOf_eq] at hm
   rw[isBounded_iff_subset_ball 0]
   use |m| + 2 * (|f x₀| + 1)
   intro fx hfx
@@ -106,7 +103,7 @@ lemma Bounded_of_UpperBounded (hf : ConvexOn ℝ (ball x₀ r) f)
   simp only [smul_eq_mul, a] at h
   have h' : - f y + 2 * f x₀  ≤  f x := by linarith
   have fy_pos : - |m| ≤ - f y := by
-    simp only [neg_le_neg_iff]
+    simp only [neg_le_neg_iff, ge_iff_le]
     apply le_trans (hm y y_pos) (le_abs_self m)
   constructor
   · calc
@@ -145,7 +142,7 @@ lemma Lipschitz_of_Bounded [T0Space X](hf : ConvexOn ℝ (ball x₀ r) f)
   --type conversion
   rw[edist_dist,edist_dist]
   rw[ENNReal.coe_nnreal_eq]
-  simp only [NNReal.coe_mk]
+  simp only [NNReal.coe_mk, ge_iff_le]
   rw[← ENNReal.ofReal_mul K_pos]
   rw[ENNReal.ofReal_le_ofReal_iff (mul_nonneg K_pos dist_nonneg)]
   --type conversion
@@ -256,7 +253,7 @@ lemma Lipschitz_of_Bounded [T0Space X](hf : ConvexOn ℝ (ball x₀ r) f)
   by_cases h : x = y
   · rw[h]
     simp only [sub_self, abs_zero, norm_zero, mul_zero, le_refl]
-  · push Not at h;
+  · push_neg at h;
     rw[abs_le]
     constructor
     · rw[neg_le,neg_sub,norm_sub_rev]
@@ -374,7 +371,7 @@ lemma LocallyUpperBounded (hs_convex : Convex ℝ s)(hs_isopen : IsOpen s)
         simp only [neg_add_cancel_comm];
       rw[this]
       apply hr₀.2
-      simp only [mem_ball, dist_add_self_left]
+      simp only [mem_ball, dist_self_add_left,dist_add_self_left]
       rw[norm_smul,norm_div,norm_norm,div_mul_cancel₀]
       simp[r]
       calc
@@ -387,7 +384,7 @@ lemma LocallyUpperBounded (hs_convex : Convex ℝ s)(hs_isopen : IsOpen s)
         simp only [neg_add_cancel_comm]
       rw[this]
       apply hr₀.2
-      simp only [mem_ball, dist_add_self_left,neg_smul, norm_neg]
+      simp only [mem_ball, dist_self_add_left,dist_add_self_left,neg_smul, norm_neg]
       rw[norm_smul,norm_div,norm_norm,div_mul_cancel₀]
       simp[r]
       calc
@@ -441,7 +438,6 @@ lemma LocallyUpperBounded (hs_convex : Convex ℝ s)(hs_isopen : IsOpen s)
   apply ConvexOn.le_sup_of_mem_convexHull hf _ hx
   apply subset_convexHull
 
-omit [FiniteDimensional ℝ α] in
 lemma LocallyLipschitz_of_LocallyUpperBounded (hs : IsOpen s)
     (h : ∀ x ∈ s , ∃ t ∈ 𝓝[s] x , Convex ℝ t ∧ IsOpen t ∧ BddAbove (f '' t))
     (hf : ConvexOn ℝ s f)

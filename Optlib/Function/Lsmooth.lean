@@ -4,13 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Chenyi Li, Ziyu Wang, Yuxuan Wu, Junda Ying,
          Hongjia Chen, Shengyang Xu, Zaiwen Wen
 -/
-module
-public import Mathlib.Topology.EMetricSpace.Lipschitz
-public import Mathlib.Analysis.Calculus.Deriv.Pow
-public import Optlib.Optimality.OptimalityConditionOfUnconstrainedProblem
-public import Optlib.Differential.Lemmas
-
-@[expose] public section
+import Mathlib.Topology.EMetricSpace.Lipschitz
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Optlib.Optimality.OptimalityConditionOfUnconstrainedProblem
+import Optlib.Differential.Lemmas
 
 /-!
 # Lsmooth

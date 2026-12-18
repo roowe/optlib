@@ -3,11 +3,8 @@ Copyright (c) 2024 Zichen Wang, Yifan Bai, Pengfei Hao, Yuqing Gao, Anqing Shen.
 Released under Apache 2.0 license as described in the file LICENSE.
 Author: Zichen Wang, Yifan Bai, Pengfei Hao, Yuqing Gao, Anqing Shen
 -/
-module
-public import Optlib.Function.Proximal
-public import Mathlib.Topology.MetricSpace.Sequences
-
-@[expose] public section
+import Optlib.Function.Proximal
+import Mathlib.Topology.MetricSpace.Sequences
 
 noncomputable section
 

@@ -3,14 +3,11 @@ Copyright (c) 2024 Anqing Shen, Yifan Bai, Chenyi Li, Zaiwen Wen. All rights res
 Released under Apache 2.0 license as described in the file LICENSE.
 Author: Anqing Shen, Yifan Bai, Chenyi Li, Zaiwen Wen
 -/
-module
-public import Mathlib.Order.LiminfLimsup
-public import Mathlib.Topology.Defs.Filter
-public import Mathlib.Data.EReal.Basic
-public import Optlib.Differential.Calculation
-public import Optlib.Function.Proximal
-
-@[expose] public section
+import Mathlib.Order.LiminfLimsup
+import Mathlib.Topology.Defs.Filter
+import Mathlib.Data.EReal.Basic
+import Optlib.Differential.Calculation
+import Optlib.Function.Proximal
 
 noncomputable section
 
@@ -60,7 +57,7 @@ theorem has_f_subdiff_iff : u ∈ f_subdifferential f x ↔
       have : 0 < ε * ‖y - x‖ := mul_pos εpos (norm_sub_pos_iff.2 hy)
       linarith
   rw [← h0]
-  simp only [f_subdifferential, mem_ofPred_eq, liminf, limsInf, eventually_map]
+  simp only [f_subdifferential, mem_setOf_eq, liminf, limsInf, eventually_map]
   let sa := {a | ∀ᶠ (y : E) in 𝓝[≠] x, a ≤ differential_fun x f u y}
   constructor
   · intro (h : 0 ≤ sSup sa) ε εpos
@@ -74,7 +71,7 @@ theorem has_f_subdiff_iff : u ∈ f_subdifferential f x ↔
       rw [EReal.coe_neg']
       exact neg_neg_iff_pos.mpr εpos
     obtain ⟨a, as, ha⟩ := exists_lt_of_lt_csSup hn hsa
-    rw [mem_ofPred_eq] at as
+    rw [mem_setOf_eq] at as
     apply Eventually.mp as
     apply eventually_nhdsWithin_of_forall
     rintro y hy h
@@ -121,7 +118,7 @@ theorem has_f_subdiff_iff : u ∈ f_subdifferential f x ↔
           linarith
         specialize h' (-(b / 2)) this
         simp only [neg_neg] at h'
-        rw [mem_ofPred]
+        rw [mem_setOf]
         filter_upwards [h'] with y
         exact le_of_lt
       · show b < b / Real.toEReal 2
@@ -179,7 +176,7 @@ theorem convex_f_f_subdiff_eq_subgradient (f : E → ℝ) (x : E)
       let δ'' := 1 - (1 / 2) * (δ' / ‖y' - x‖)
       use (δ'') • x + (1 - δ'') • y'
       apply mem_inter
-      · rw[mem_ofPred]
+      · rw[mem_setOf]
         use δ''
         constructor
         · apply sub_pos_of_lt
@@ -220,7 +217,7 @@ theorem convex_f_f_subdiff_eq_subgradient (f : E → ℝ) (x : E)
             simp
         simp
       apply mem_of_subset_of_mem hδ
-      rw[Metric.ball, mem_ofPred,dist_eq_norm]
+      rw[Metric.ball, mem_setOf,dist_eq_norm]
       have this: δ'' • x + (1 - δ'') • y' - x = (1 - δ'') • (y' - x):=by
         rw[smul_sub,sub_smul 1 δ'',sub_smul 1 δ'']
         rw[add_sub, sub_sub_sub_eq, add_comm (1 • y'), one_smul, one_smul]
@@ -253,13 +250,13 @@ theorem convex_f_f_subdiff_eq_subgradient (f : E → ℝ) (x : E)
     rcases STnonempty with ⟨x1,hx1⟩
     rw[mem_inter_iff] at hx1
     rcases hx1 with ⟨x1s,x1t⟩
-    rw[mem_ofPred] at x1s
+    rw[mem_setOf] at x1s
     rcases x1s with ⟨r,rpos,rltone,x1eq⟩
     have x1in: x1 ∈ {x_1 | inner ℝ g (x_1 - x) ≤
         f x_1 - f x + 2⁻¹ * (f x + inner ℝ g (y' - x) - f y') / ‖y' - x‖ * ‖x_1 - x‖}:=by
       apply mem_of_subset_of_mem tin
       assumption
-    rw[mem_ofPred,x1eq] at x1in
+    rw[mem_setOf,x1eq] at x1in
     rw[add_comm] at x1in
     have this: (1 - r) • y' + r • x - x = (1 - r) • (y' - x):=by
       rw[smul_sub,sub_smul 1 r,sub_smul 1 r]
@@ -444,7 +441,7 @@ theorem subdiff_gradient (f : E → ℝ) (f': E → E) (hf : ∀ x₁, HasGradie
   ext x
   constructor
   · intro xin
-    rw [mem_ofPred] at *
+    rw [mem_setOf] at *
     rcases xin with ⟨u, ⟨utendz, ⟨utendfz, ⟨v, hv⟩⟩⟩⟩
     have veq : ∀ (n : ℕ), v n = f' (u n) := by
       intro n
@@ -465,7 +462,7 @@ theorem subdiff_gradient (f : E → ℝ) (f': E → E) (hf : ∀ x₁, HasGradie
     change u n ∈ (f') ⁻¹' U
     apply hN n nge
   · intro xin
-    rw [mem_ofPred,xin]
+    rw [mem_setOf,xin]
     use fun _ ↦ z
     constructor; simp
     constructor; simp
@@ -482,7 +479,7 @@ theorem f_subdiff_add_smooth (h : u ∈ f_subdifferential f x) (hg : HasGradient
 
 lemma f_subdiff_prox (h : prox_prop f y x) : y - x ∈ f_subdifferential f x := by
   have : IsLocalMin (fun u ↦ f u + ‖u - y‖ ^ 2 / 2) x := by
-    have := h.isLocalMinOn
+    have := h.localize
     rwa [IsLocalMinOn, nhdsWithin_univ] at this
   have hd := first_order_optimality_condition _ _ this
   have hg :=  HasGradientAt.neg (@gradient_of_sq _ _ _ _ y x)
@@ -539,12 +536,12 @@ theorem subdiff_add (f : E → ℝ) (g : E → ℝ) (g' : E → E) (x : E)
           ∃ zg ∈ subdifferential g x, z = zf + zg := by
   constructor
   · intro zin
-    rw[subdifferential,mem_ofPred] at zin
+    rw[subdifferential,mem_setOf] at zin
     rcases zin with ⟨u,hux,hufx,hv⟩
     rcases hv with ⟨v,vlim⟩
     use z - g' x
     constructor
-    · rw[subdifferential,mem_ofPred]
+    · rw[subdifferential,mem_setOf]
       constructor
       · constructor
         use hux
@@ -610,8 +607,8 @@ theorem subdiff_add (f : E → ℝ) (g : E → ℝ) (g' : E → E) (x : E)
 
   · intro zin
     rcases zin with ⟨zf,zfin,zg,zgin,fgadd⟩
-    rw[fgadd,subdifferential,mem_ofPred]
-    rw[subdifferential,mem_ofPred] at zfin zgin
+    rw[fgadd,subdifferential,mem_setOf]
+    rw[subdifferential,mem_setOf] at zfin zgin
     rcases zfin with ⟨uf,ufx,uffx,hfv⟩
     rcases hfv with ⟨vf,vflim⟩
     rcases zgin with ⟨ug,ugx,uggx,hgv⟩
@@ -693,7 +690,7 @@ lemma f_subdiff_smul_prox (h : prox_prop (c • f) u x) (cpos : 0 < c) :
 theorem rela_proximal_operator_partial (f : E → ℝ )(x : E)(u : E) :
     u ∈ prox_set f x → (x - u) ∈ subdifferential f u:=by
   intro uporx
-  rw [prox_set, mem_ofPred, prox_prop] at uporx
+  rw [prox_set, mem_setOf, prox_prop] at uporx
   have h: (0 : E) ∈ subdifferential (fun u ↦ f u + ‖u - x‖ ^ 2 / 2) u:=by
     apply mem_of_mem_of_subset
     apply first_order_optimality_condition'
@@ -712,7 +709,7 @@ theorem rela_proximal_operator_partial (f : E → ℝ )(x : E)(u : E) :
   rcases h' with ⟨zf,zfin,zg,zgin,gfadd⟩
   have nsubdifference : subdifferential (fun u ↦ ‖u - x‖ ^ 2 / 2) u = {y|y = u - x}:=by
     exact subdiff_gradient (fun u ↦ ‖u - x‖ ^ 2 / 2) (fun u ↦ u - x) ngradient gradcon u
-  rw [nsubdifference,mem_ofPred] at zgin
+  rw [nsubdifference,mem_setOf] at zgin
   rw [zgin] at gfadd
   have zfeq : zf = - (u - x):=by
     apply add_eq_zero_iff_eq_neg.mp

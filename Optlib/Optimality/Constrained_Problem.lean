@@ -3,21 +3,18 @@ Copyright (c) 2024 Chenyi Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Chenyi Li, Shengyang Xu, Yuxuan Wu
 -/
-module
-public import Mathlib.Analysis.Convex.Cone.Basic
-public import Mathlib.Analysis.Calculus.LocalExtr.Basic
-public import Mathlib.Analysis.Calculus.TangentCone.Seq
-public import Mathlib.Analysis.LocallyConvex.Separation
-public import Mathlib.LinearAlgebra.Matrix.Rank
-public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
-public import Mathlib.Analysis.Calculus.Implicit
-public import Mathlib.Analysis.Calculus.Deriv.MeanValue
-public import Mathlib.Analysis.InnerProductSpace.Calculus
-public import Optlib.Differential.Calculation
-public import Optlib.Convex.Farkas
-public import Optlib.Differential.Lemmas
-
-@[expose] public section
+import Mathlib.Analysis.Convex.Cone.Basic
+import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import Mathlib.Analysis.Calculus.TangentCone.Seq
+import Mathlib.Analysis.LocallyConvex.Separation
+import Mathlib.LinearAlgebra.Matrix.Rank
+import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+import Mathlib.Analysis.Calculus.Implicit
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.InnerProductSpace.Calculus
+import Optlib.Differential.Calculation
+import Optlib.Convex.Farkas
+import Optlib.Differential.Lemmas
 
 /-!
 # Constrained_Problem
@@ -50,7 +47,7 @@ variable {τ σ : Finset ℕ}
   The equality constraints are a set of functions from a Hilbert space to ℝ.
   The inequality constraints are a set of functions from a Hilbert space to ℝ.
 -/
-structure Constrained_OptimizationProblem (E : Type _) (τ σ : Finset ℕ) where
+structure Constrained_OptimizationProblem (E : Type _) (τ σ : Finset ℕ) :=
   (domain : Set E)
   (equality_constraints : (i : ℕ) → E → ℝ)
   (inequality_constraints : (j : ℕ) → E → ℝ)
@@ -411,7 +408,7 @@ theorem inactive_constraint_one (x v : E) (hx : x ∈ p.FeasSet)
     (∀ t ∈ Icc 0 t_, 0 < p.inequality_constraints i (x + t • v)) := by
   simp [FeasSet, FeasPoint] at hx; obtain ⟨⟨_, _⟩, ⟨_, h2⟩⟩ := hx
   simp [active_set] at hi
-  obtain ⟨h1, ⟨_, h⟩⟩ := hi; specialize h h1; push Not at h; specialize h2 i h1
+  obtain ⟨h1, ⟨_, h⟩⟩ := hi; specialize h h1; push_neg at h; specialize h2 i h1
   exact continuous_positive_direction (ContDiffAt.continuousAt (conti i h1)) (by positivity) v
 
 lemma exist_forall_forall_exist (P : ℕ → ℝ → Prop) (s : Finset ℕ) (hs : s.Nonempty)
@@ -428,7 +425,7 @@ lemma exist_forall_forall_exist (P : ℕ → ℝ → Prop) (s : Finset ℕ) (hs 
   have po : ∀ y ∈ s1, y > 0 := by
     intro y hy
     simp [s1] at hy; rcases hy with ⟨a, ha1, ha2⟩
-    simp only [gt_iff_lt, ha1, ↓reduceDIte, f] at ha2; rw [← ha2]
+    simp only [gt_iff_lt, and_imp, ha1, ↓reduceDIte, f] at ha2; rw [← ha2]
     exact (h a ha1).choose_spec.1
   have up : ∀ y ∈ s1, tm ≤ y := fun y a ↦ Finset.min'_le s1 y a
   use tm; constructor
@@ -662,7 +659,7 @@ lemma LICQ_strictfderiv_Ax_elem {x : EuclideanSpace ℝ (Fin n)}
   · have hi' : i.1 ∈ σ := by
       obtain h := i.2; unfold active_set at h; rw [Finset.mem_union] at h
       rcases h with hi1 | hi2
-      · exact absurd hi1 hi
+      · contrapose! hi; exact hi1
       rw [Finset.mem_filter] at hi2
       exact hi2.1
     rw [ceq, Jzeq]; simp [hi]
@@ -840,8 +837,7 @@ lemma LICQ_tendsto {x : EuclideanSpace ℝ (Fin n)} {m N : ℕ}
     · simp; linarith [igeN]
     · rw [dieq, Rxeq0, Rteq]; symm; rw [smul_ne_zero_iff]; simp; constructor
       · linarith [Nat.lt_of_add_one_le igeN]
-      · intro hv
-        exact vne0 (Mxbij.1 (by rw [hv, map_zero]))
+      · contrapose! vne0; apply Mxbij.1; rw [vne0]; simp
   have eq1 : ((fun x' ↦ ‖x' - x‖⁻¹ * ‖Rz x' - Rz x - Mx (x' - x)‖) ∘ d) =
       fun i : ℕ ↦ ‖d i - x‖⁻¹ * ‖Rz (d i) - Rz x - Mx (d i - x)‖ := by ext i; simp
   have eq2 : (fun i : ℕ ↦ ‖d i - x‖⁻¹ * ‖Rz (d i) - Rz x - Mx (d i - x)‖) =
@@ -875,7 +871,7 @@ lemma LICQ_tendsto {x : EuclideanSpace ℝ (Fin n)} {m N : ℕ}
     have neq : ‖(i : ℝ) • (d i - x)‖ ≠ 0 := by
       rw [norm_smul]; apply mul_ne_zero; simp; linarith [Nat.lt_of_add_one_le igeN.2]
       specialize dne i igeN.2; simp; apply sub_ne_zero_of_ne dne
-    simp only [Function.comp_apply, deriv', φ, ite_eq_right neq]
+    simp only [Function.comp_apply, deriv', φ, if_neg neq]
     rw [show ‖d i - x‖⁻¹ = 1 / ‖d i - x‖ by rw [one_div],
         show ‖(i : ℝ) • (d i - x)‖⁻¹ = 1 / ‖(i : ℝ) • (d i - x)‖ by rw [one_div]]
     exact eq_lemma neq
@@ -937,8 +933,7 @@ theorem LICQ_linearized_feasible_directions_sub_posTangentCone
     · rw [← cgrad_atx]
       rw [hasStrictFDerivAt_euclidean]
       refine LICQ_strictfderiv_Ax_elem c ?_ gradc ?_ A ?_ Jz ?_ conte conti
-      all_goals simp only [c, gradc, A, Jz]
-      rfl
+      all_goals simp only [c, gradc, A, Jz]; try rfl
     · show HasStrictFDerivAt (fun y : EuclideanSpace ℝ (Fin n) ↦ Zlin (y - x)) Zlin x
       rw [hasStrictFDerivAt_iff_isLittleO]
       have aux : (fun p : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)
@@ -1045,7 +1040,7 @@ theorem LICQ_linearized_feasible_directions_sub_posTangentCone
       by_cases hj1 : j ∈ p.active_set x
       · have jin : j ∈ σ ∩ (p.active_set x) := by simp [hj1, hj]
         obtain h := hvh2 j jin
-        obtain eq := Axroweq ⟨j, hj1⟩; simp [c, notin, gradc] at eq
+        obtain eq := Axroweq ⟨j, hj1⟩; simp [c, hj1, notin, gradc] at eq
         rw [eq]; field_simp
         rw [div_nonneg_iff]; left
         rw [EuclideanSpace.inner_eq_star_dotProduct] at h
@@ -1090,8 +1085,8 @@ theorem local_Minimum_constraint_qualification_descent_direction'' (loc : Euclid
       ∧ (⟪gradient p.objective loc, d⟫_ℝ < (0 : ℝ)) := by
   obtain ht := local_Minimum_constraint_qualification_descent_direction' loc hl hf h
   unfold linearized_feasible_directions at ht
-  simp only [mem_ofPred_eq] at ht
-  by_contra hh; apply absurd ht; push Not; rcases hh with ⟨d, ⟨hd1, hd2, hd3⟩⟩; use d
+  simp only [mem_setOf_eq] at ht
+  by_contra hh; apply absurd ht; push_neg; rcases hh with ⟨d, ⟨hd1, hd2, hd3⟩⟩; use d
 
 lemma subtype_sum (σ τ : Finset ℕ) (f : σ → EuclideanSpace ℝ (Fin n))
     (g : {x // x ∈ σ ∩ τ} → EuclideanSpace ℝ (Fin n))
@@ -1102,7 +1097,7 @@ lemma subtype_sum (σ τ : Finset ℕ) (f : σ → EuclideanSpace ℝ (Fin n))
   have : ∑ i, g i = ∑ i : {x // x ∈ σ ∩ τ},
       f {val := i.1, property := by obtain hi := i.2; rw [Finset.mem_inter] at hi; exact hi.1} := by
     congr; ext i; rw [h2]
-  rw [this]; simp
+  rw [this]; simp [h3]
   let f₁ : ℕ → EuclideanSpace ℝ (Fin n):= fun i => if h : i ∈ σ then f ⟨i, h⟩ else 0
   have eq1 : ∑ i ∈ σ.attach, f i = ∑ i ∈ σ, f₁ i := by
     simp [f₁]; nth_rw 2 [← Finset.sum_attach]; congr; simp
@@ -1116,7 +1111,8 @@ lemma subtype_sum (σ τ : Finset ℕ) (f : σ → EuclideanSpace ℝ (Fin n))
   obtain eq := Finset.sdiff_union_inter σ τ
   nth_rw 1 [← eq]; rw [Finset.sum_union]; simp
   have feq0 : ∀ x ∈ (σ \ τ), f₁ x = 0 := by
-    simp [f₁]; intro x _ xninτ h; specialize h3 ⟨x, h⟩; apply h3; simp [xninτ]
+    simp [f₁]; intro x _ xninτ
+    intro h; specialize h3 ⟨x, h⟩; apply h3; simp [xninτ]
   apply Finset.sum_eq_zero feq0
   apply Finset.disjoint_sdiff_inter σ τ
 
@@ -1188,7 +1184,7 @@ theorem first_order_neccessary_general (p1 : Constrained_OptimizationProblem (Eu
       · exfalso
         have hjmem : j.1 ∈ τ ∩ σ := Finset.mem_inter.mpr ⟨hl, j.2⟩
         rw [p1.eq_ine_not_intersect] at hjmem
-        simp at hjmem
+        simpa using hjmem
       exact hl
     simp [ht]
 
@@ -1237,7 +1233,7 @@ theorem LinearCQ_linear_constraint_gradient_eq (x : EuclideanSpace ℝ (Fin n)) 
 theorem LinearCQ_linear_constraint_ineq (x : EuclideanSpace ℝ (Fin n)) (Lx : p.LinearCQ x) :
     ∀ i ∈ p.active_set x ∩ σ, ∃ a, ∃ b, (inequality_constraints p i) = fun y ↦ (inner ℝ a y : ℝ) + b := by
   intro i hi
-  simp only [LinearCQ] at Lx
+  simp only [LinearCQ, and_imp] at Lx
   obtain Lx := (Lx).2 i hi
   exact (IsLinear_iff' _).mp Lx
 
@@ -1285,7 +1281,7 @@ theorem Linear_linearized_feasible_directions_eq_posTangentCone
       obtain ⟨a, c, ⟨hab, hg⟩⟩ := LinearCQ_linear_constraint_gradient_eq x Lx i hi
       simp [FeasSet, FeasPoint] at xf
       obtain ⟨⟨_, h2⟩, ⟨_, _⟩⟩ := xf
-      obtain h2 := h2 i hi; rw [← h2]; rw [hab]; simp only []
+      obtain h2 := h2 i hi; rw [← h2]; rw [hab]; simp only [RCLike.inner_apply, conj_trivial]
       have : ⟪a, z n⟫_ℝ = 0 := by
         obtain hv1 := hv1 i hi
         rw [hg] at hv1
@@ -1308,7 +1304,7 @@ theorem Linear_linearized_feasible_directions_eq_posTangentCone
         have : j ∈ τ ∩ σ := by simp [hj, hh]
         rw [p.eq_ine_not_intersect] at this; tauto
       simp [this] at hj1
-      rw [← hj1.2, hab]; simp only []
+      rw [← hj1.2, hab]; simp only [RCLike.inner_apply, conj_trivial]
       rw [inner_add_right]
       linarith
     simp [z]

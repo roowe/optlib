@@ -3,10 +3,7 @@ Copyright (c) 2024 Yuxuan Wu, Chenyi Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Yuxuan Wu, Chenyi Li
 -/
-module
-public import Optlib.Function.Proximal
-
-@[expose] public section
+import Optlib.Function.Proximal
 
 /-!
 # NesterovAccelerationSecond
@@ -127,7 +124,7 @@ theorem Nesterov_second_convergence (minφ : IsMinOn (f + h) Set.univ xm):
     by_cases nm0 : ‖alg.x ↑k - alg.z k‖ ^ 2 = 0
     . rw [nm0]
       simp
-    . push Not at nm0
+    . push_neg at nm0
       have ax : ‖alg.x ↑k - alg.z k‖ ^ 2 > 0 := by
         apply lt_of_le_of_ne
         simp
@@ -399,8 +396,8 @@ instance {f h : E → ℝ} {f' : E → E} {x0 : E} [p : Nesterov_second_fix_step
       · rw [hk]; simp
       simp [hk]; positivity
     · by_cases hk : k = 0
-      rw [hk]; simp; norm_num; push Not at hk
-      simp [hk]; rw [div_le_iff₀ (by positivity)]; simp
+      rw [hk]; simp; norm_num; push_neg at hk
+      simp [hk]; rw [div_le_iff₀ (by positivity)]; simp [hk]
       have : (k : ℝ) ≥ 1 := by
         rw [← Nat.pos_iff_ne_zero, Nat.lt_iff_add_one_le, zero_add] at hk; simp [hk]
       linarith

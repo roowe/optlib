@@ -3,11 +3,8 @@ Copyright (c) 2023 Chenyi Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Chenyi Li
 -/
-module
-public import Mathlib.Analysis.Convex.Quasiconvex
-public import Optlib.Convex.ConvexFunction
-
-@[expose] public section
+import Mathlib.Analysis.Convex.Quasiconvex
+import Optlib.Convex.ConvexFunction
 
 open InnerProductSpace
 
@@ -19,7 +16,6 @@ noncomputable section
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
 variable {f : E → ℝ} {f' : E → (E →L[ℝ] ℝ)} {s : Set E}{x: E}
 
-omit [CompleteSpace E] in
 theorem Quasiconvex_first_order_condition_right (h : HasFDerivAt f (f' x) x) (xs : x ∈ s)
     (hf: QuasiconvexOn ℝ s f) : ∀ y ∈ s, f y ≤ f x  → f' x (y - x) ≤ 0 := by
   have h₁: ∀ ε > (0 : ℝ), ∃ δ > (0 : ℝ), ∀ (x' : E), ‖x - x'‖ ≤ δ →
@@ -32,7 +28,7 @@ theorem Quasiconvex_first_order_condition_right (h : HasFDerivAt f (f' x) x) (xs
     rw[norm_sub_pos_iff, Ne]
     exact Iff.mpr ne_comm h₂
   by_contra H
-  push Not at H
+  push_neg at H
   rw [quasiconvexOn_iff_le_max] at hf
   rcases hf with ⟨_, cxf⟩
   specialize cxf xs ys
@@ -64,7 +60,7 @@ theorem Quasiconvex_first_order_condition_right (h : HasFDerivAt f (f' x) x) (xs
       _= (1 : ℝ) • x - a • x - b • y:= by
         rw [one_smul]
       _= b • (x - y) := by
-        rw [← sub_smul 1 a]; simp [a, b]; rw[smul_sub b x y]
+        rw [← sub_smul 1 a]; simp [a, b, sum_a_b]; rw[smul_sub b x y]
   have h01 : x' - x =  b • (y - x) :=by
     rw [← neg_inj, ← smul_neg, neg_sub, neg_sub]; exact h10
   have h1 : ‖x - x'‖ = ‖b • (x - y)‖ := by

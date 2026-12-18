@@ -8,7 +8,7 @@ Our GitHub web page corresponding to this work can be found at [here](https://op
 
 ## Migration Status
 
-This branch has been migrated from Lean v4.13.0 / mathlib v4.13.0 to Lean v4.36.0 / mathlib v4.36.0. Verification is performed locally with `lake build`; GitHub Actions workflows are intentionally not included. See [`docs/migration-plan.md`](docs/migration-plan.md), [`docs/tasks/09-review-release.md`](docs/tasks/09-review-release.md)、[`docs/tasks/10-warnings.md`](docs/tasks/10-warnings.md)、[`docs/tasks/11-docgen4.md`](docs/tasks/11-docgen4.md), and [`docs/declaration-differences.md`](docs/declaration-differences.md) for the migration record, verification commands, and declaration differences.
+This branch has been migrated from Lean v4.13.0 / mathlib v4.13.0 to Lean v4.36.0 / mathlib v4.36.0. Verification is performed locally with `lake build`; GitHub Actions workflows are intentionally not included. See [`docs/migration-plan.md`](docs/migration-plan.md), [`docs/tasks/09-review-release.md`](docs/tasks/09-review-release.md), and [`docs/declaration-differences.md`](docs/declaration-differences.md) for the migration record, verification commands, and declaration differences.
 
 ## Lean4 Toolchain Installation
 

@@ -4,13 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Chenyi Li, Ziyu Wang, Penghao Yu, Zhipeng Cao, Shengyang Xu, Zaiwen Wen
 -/
 
-module
-public import Mathlib.Analysis.Convex.Function
-public import Mathlib.Analysis.Calculus.MeanValue
-public import Optlib.Differential.Calculation
-public import Optlib.Differential.Lemmas
-
-@[expose] public section
+import Mathlib.Analysis.Convex.Function
+import Mathlib.Analysis.Calculus.MeanValue
+import Optlib.Differential.Calculation
+import Optlib.Differential.Lemmas
 
 set_option linter.unusedVariables false
 
@@ -71,7 +68,7 @@ theorem Convex_first_order_condition {s : Set E}
     rw [norm_sub_pos_iff, Ne]
     exact Iff.mpr ne_comm h₂
   by_contra H
-  push Not at H
+  push_neg at H
   rw [ConvexOn] at hf
   rcases hf with ⟨ _, cxf⟩
   specialize cxf xs ys
@@ -201,7 +198,7 @@ theorem Convex_monotone_gradient (hfun: ConvexOn ℝ s f) (h : ∀ x ∈ s , Has
   rw [add_assoc, ← le_sub_iff_add_le', ← add_sub, sub_self, add_zero] at h₃
   rw [add_comm, add_assoc, ← le_sub_iff_add_le', sub_self] at h₃
   simp only [map_sub] at h₃
-  simp only [map_sub, FunLike.coe_sub, Pi.sub_apply]
+  simp only [map_sub, ContinuousLinearMap.coe_sub', Pi.sub_apply]
   linarith
 
 end FirstOrderCondition
@@ -243,7 +240,7 @@ theorem Convex_monotone_gradient' (hfun: ConvexOn ℝ s f) (h : ∀ x ∈ s, Has
   have equiv : ∀ x y : E, inner ℝ (f' x - f' y) (x - y) = (g x - g y) (x - y) := by
     intro x y
     rw [← InnerProductSpace.toDual_apply_apply]
-    simp only [map_sub, FunLike.coe_sub, Pi.sub_apply, toDual_apply_apply, g]
+    simp only [map_sub, ContinuousLinearMap.coe_sub', Pi.sub_apply, toDual_apply_apply, g]
   intro x hx y hy
   rw [equiv]
   exact Convex_monotone_gradient hfun h' x hx  y hy
@@ -344,7 +341,7 @@ theorem monotone_gradient_strict_convex (hs : Convex ℝ s)
     StrictConvexOn ℝ s f := by
   rw [StrictConvexOn]; use hs
   intro x xin y yin xney a b apos bpos absum1
-  by_contra h₀; push Not at h₀
+  by_contra h₀; push_neg at h₀
   have anneg : 0 ≤ a := by linarith
   have bnneg : 0 ≤ b := by linarith
   have mono' : ∀ x ∈ s, ∀ y ∈ s, inner ℝ (f' x - f' y) (x - y) ≥ (0 : ℝ) := by
@@ -446,7 +443,7 @@ theorem strict_convex_monotone_gradient (hf : ∀ x ∈ s, HasGradientAt f (f' x
   rcases h₁ with ⟨hs, fsconv⟩
   have : inner ℝ (f' x - f' y) (x - y) ≥ (0 : ℝ) := by
     apply Convex_monotone_gradient' convf hf x xin y yin
-  by_contra h0; push Not at h0
+  by_contra h0; push_neg at h0
   have eq : inner ℝ (f' x - f' y) (x - y) = (0 : ℝ) := by linarith
   have eq1 : f x + inner ℝ (f' x) (y - x) ≤ f y := by
     apply Convex_first_order_condition' (hf x xin) convf xin y yin

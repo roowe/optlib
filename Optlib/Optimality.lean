@@ -1,4 +1,3 @@
-module
-public import Optlib.Optimality.Constrained_Problem
-public import Optlib.Optimality.OptimalityConditionOfUnconstrainedProblem
-public import Optlib.Optimality.Weak_Duality
+import Optlib.Optimality.Constrained_Problem
+import Optlib.Optimality.OptimalityConditionOfUnconstrainedProblem
+import Optlib.Optimality.Weak_Duality

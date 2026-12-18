@@ -9,22 +9,6 @@
 - 新增唯一辅助引理 `Optlib/Optimality/Constrained_Problem.lean :: proj_toEuclideanLin_apply`，用于 v4.36 `Matrix.toEuclideanLin`/`EuclideanSpace.proj` 的应用重写；不改变既有定理。
 - 其余差异均为 4.36 API/类型类/记号适配，按类别包括：`inner` 显式补 `ℝ` 参数；`WithLp 2` 乘积的 `WithLp.toLp`/`WithLp.fst`/`WithLp.snd`/`.ofLp` 表示；`EMetric.infEdist` → `Metric.infEDist`；`∑ i in` → `∑ i ∈`；类声明 `:=` → `where`；`LinearOrderedRing` → `[Ring] [LinearOrder] [IsStrictOrderedRing]`；`OrderedSemiring` → `[Semiring] [PartialOrder] [IsOrderedRing]`；以及为消除 4.36 隐式强制转换歧义而补的显式类型标注/成员符号（`y ∈ prox_set f x`、`ker (A : ...)`、`WithLp.toLp` 等）。逐条 before/after 如下。
 
-## 任务 10 补充（warning 清理）
-
-任务 10 为清零 v4.36 未使用 section 变量 warning，在以下 6 个声明前加 `omit ... in`，移除未使用的类型类参数；命题语义、证明结论与声明名不变，但参数列表相对 `main` 变短：
-
-- `Optlib/Convex/FiniteDimensionalConvexFunctionsLocallyLipschitz.lean :: LocallyLipschitz_of_LocallyUpperBounded`：omit `[FiniteDimensional ℝ α]`
-- `Optlib/Convex/QuasiConvexFirstOrder.lean :: Quasiconvex_first_order_condition_right`：omit `[CompleteSpace E]`
-- `Optlib/Function/MinimaClosedFunction.lean :: IsMinOn.of_isCompact_preimage`、`IsCompact_isMinOn_of_isCompact_preimage`：omit `[DenselyOrdered F]`
-- `Optlib/Function/Proximal.lean :: prox_set_compact_of_lowersemi`、`prox_well_define`：omit `[InnerProductSpace ℝ E] [CompleteSpace E]`
-
-任务 10 同时为清除重复实例参数 warning，删除 `Optlib/Algorithm/ADMM/Theroem_converge.lean :: lemma φ₁_equ` 中重复的同一个 `[Setting E₁ E₂ F admm admm_kkt]` 绑定；前后声明头如下，删去的是完全相同的重复类型类参数，命题语义、证明结论与声明名不变：
-
-```text
-before (main): lemma φ₁_equ [Setting E₁ E₂ F admm admm_kkt] [Setting E₁ E₂ F admm admm_kkt] : ∀ n : ℕ , φ₁ n = φ (n + 1)
-after (head):  lemma φ₁_equ [Setting E₁ E₂ F admm admm_kkt] : ∀ n : ℕ , φ₁ n = φ (n + 1)
-```
-
 ## 逐条声明头差异
 
 1. `Optlib/Algorithm/ADMM/Inv_bounded.lean :: lemma A'A_Sur`

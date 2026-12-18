@@ -3,12 +3,8 @@ Copyright (c) 2024 Zichen Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Author: Zichen Wang
 -/
-module
-public import Mathlib.Algebra.Order.Group.Pointwise.Bounds
-public import Optlib.Function.Proximal
-public import Mathlib.Topology.Instances.EReal.Lemmas
-
-@[expose] public section
+import Optlib.Function.Proximal
+import Mathlib.Topology.Instances.EReal.Lemmas
 
 open Set InnerProductSpace Topology Filter
 
@@ -149,7 +145,7 @@ lemma x_Ioo{ε : ℝ}{k : ℕ}(hε : ε > 0)(h : (A.α k) ∈ Ioc (x - ε) x ) :
   simp only [ge_iff_le, mem_Ioo]
   have := (Real.sInf_le_iff (A_BddBelow k) (A_nonempty k)).1 h.2 ε hε
   rcases this with ⟨xn , hxn1 , hxn2⟩
-  simp only [ge_iff_le, mem_ofPred_eq] at hxn1
+  simp only [ge_iff_le, mem_setOf_eq] at hxn1
   rcases hxn1 with ⟨n , hn⟩
   use n
   rw[← hn.2] at hxn2
@@ -292,7 +288,7 @@ lemma add_le_sinf (hAa : BddAbove (range A.x)) (hBa : BddAbove (range B.x)):
   intro k
   apply le_csInf (A_nonempty (A:=add_real_liminf A B hAa hBa) k)
   intro b hb
-  simp only [ge_iff_le, mem_ofPred_eq,add_eq_add] at hb
+  simp only [ge_iff_le, mem_setOf_eq,add_eq_add] at hb
   rcases hb with ⟨n,hn⟩
   rw[← hn.2]
   apply add_le_add
@@ -328,7 +324,7 @@ variable (hfa : BddAbove (range (f ∘ x) ))
 
 lemma point_eventually{b : ℝ}{φ : ℕ → E}(h : ∀ᶠ a in 𝓝 x', f a > b)(hφ : Tendsto φ atTop (𝓝 x')):
 ∀ᶠ n in atTop, f (φ n) > b := by
-  simp only [gt_iff_lt, eventually_atTop];
+  simp only [gt_iff_lt, eventually_atTop, ge_iff_le];
   rw[Metric.eventually_nhds_iff] at h
   rw[Metric.tendsto_atTop]at hφ
   rcases h with ⟨r, hr ,hy⟩
@@ -380,7 +376,7 @@ lemma le_liminf_of_lowerSemicontinuous : lim_inf (comp_real_liminf f lscf x' x x
   have hmid := (tendsto_order.1 hφ.2).2 mid h1
   have hmid':= comp_point_tendsto (E := E) f lscf x' x x_converge hfa (lscf x' mid h2) hφ.1
   obtain hmid'' := Filter.Eventually.and hmid hmid'
-  simp only [Function.comp_apply, gt_iff_lt, eventually_atTop] at hmid''
+  simp only [Function.comp_apply, gt_iff_lt, eventually_atTop, ge_iff_le] at hmid''
   rcases hmid'' with ⟨a ,ha⟩
   obtain hfalse := ha (a + 1) (by linarith)
   linarith

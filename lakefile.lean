@@ -14,4 +14,4 @@ require mathlib from git "https://github.com/leanprover-community/mathlib4" @ "v
 
 meta if get_config? env = some "CI_BUILD" then
 require «doc-gen4» from git
-  "https://github.com/leanprover/doc-gen4.git" @ "b3ed25bf7905565f793c47f2a13737d742d96f14"
+  "https://github.com/leanprover/doc-gen4.git" @ "c2156beadb1a4d049ff3b19fe396c5403025aac5"

@@ -3,13 +3,10 @@ Copyright (c) 2023 Chenyi Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Chenyi Li, Zaiwen Wen
 -/
-module
-public import Mathlib.Analysis.Convex.Basic
-public import Mathlib.Analysis.Calculus.Deriv.MeanValue
-public import Mathlib.Analysis.InnerProductSpace.Positive
-public import Optlib.Convex.ConvexFunction
-
-@[expose] public section
+import Mathlib.Analysis.Convex.Basic
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.InnerProductSpace.Positive
+import Optlib.Convex.ConvexFunction
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
 variable {x xm : E} {f : E → ℝ} {f' : E → E} {s : Set E}

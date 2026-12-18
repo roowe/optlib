@@ -3,10 +3,7 @@ Copyright (c) 2024 Shengyang Xu. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Shengyang Xu
 -/
-module
-public import Optlib.Convex.ConicCaratheodory
-
-@[expose] public section
+import Optlib.Convex.ConicCaratheodory
 
 /-!
 # ClosedCone
@@ -93,13 +90,13 @@ lemma cone_eq_finite_union (s : Finset ℕ) (V : ℕ → (EuclideanSpace ℝ (Fi
     · intro xin
       let mem_x := conic_Caratheodory s V x xin
       rcases mem_x with ⟨τ, τsubs, xinτ, idpτ, _⟩
-      simp [F, idx_set, idx_to_cone]
+      simp [finite_F, F, idx_set, idx_to_cone]
       use τ
-    · simp [F, idx_set, idx_to_cone]
+    · simp [finite_F, F, idx_set, idx_to_cone]
       intro τ τsubs _ xinτ
       apply cone_subset_of_idx_subset' s τ τsubs V xinτ
   · intro C Cin
-    simp [F] at Cin; rcases Cin with ⟨τ, τin, Ceq⟩
+    simp [finite_F, F] at Cin; rcases Cin with ⟨τ, τin, Ceq⟩
     use τ; constructor
     · rw [← Ceq]
     · simp [idx_set] at τin; exact τin.2
@@ -116,7 +113,7 @@ lemma closed_conic_idp (s : Finset ℕ) (V : s → (EuclideanSpace ℝ (Fin n)))
   have eq2 : f = F := by
       ext x j
       have h1 : (f x).ofLp j = ∑ i, x i * (V i).ofLp j := by
-        simp [f, WithLp.ofLp_sum, Finset.sum_apply]
+        simp [f, WithLp.ofLp_sum, PiLp.smul_apply, Finset.sum_apply, mul_comm]
       have h2 : (F x).ofLp j = ∑ i, x i * (V i).ofLp j := by
         change (Mᵀ.mulVec x) j = _
         simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply]

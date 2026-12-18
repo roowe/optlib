@@ -3,12 +3,9 @@ Copyright (c) 2024 Hongjia Chen, Chenyi Li, Wanyi He, Zaiwen Wen. All rights res
 Released under Apache 2.0 license as described in the file LICENSE.
 Author: Hongjia Chen, Chenyi Li, Wanyi He, Zaiwen Wen
 -/
-module
-public import Mathlib.Analysis.Normed.Group.Basic
-public import Mathlib.Data.Fintype.Order
-public import Optlib.Convex.Subgradient
-
-@[expose] public section
+import Mathlib.Analysis.Normed.Group.Basic
+import Mathlib.Data.Fintype.Order
+import Optlib.Convex.Subgradient
 
 /-!
 # SubgradientMethod
