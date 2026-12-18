@@ -102,9 +102,8 @@
 ## 6. 待确认事项
 
 - **本地 mathlib 来源（已收口）**：开发期使用共享 `$HOME/lean/mathlib4`；阶段 5 已恢复 `require mathlib from git "https://github.com/leanprover-community/mathlib4" @ "v4.36.0"` 与 git 型 `lake-manifest.json`（rev `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`），`lake build` 通过；最终 diff 不含 path 依赖。
-- **`module` 关键字（已实测）**：未给 `Optlib` 文件批量添加 `module`；v4.36.0 全量构建通过，仅出现 module-system 建议 warning，留作后续可选清理。
+- **`module` 关键字（已清理）**：42 个 Lean 文件已全部改为 `module` + `public import` + `@[expose] public section`；v4.36.0 全量构建通过，module-system 建议与弃用 warning 已清零，详见 `docs/tasks/10-warnings.md`。
 - **doc-gen4 兼容性（已核对，不兼容）**：锁定提交 `c2156beadb1a4d049ff3b19fe396c5403025aac5` 在 Lean v4.36.0 下解析自身 `lakefile.lean` 失败，`Optlib:docs` 未生成；默认构建不受影响。
-- **上游 PR**：当前 `origin` 是 `roowe/optlib`；是否向 `optsuite/optlib` 提升级 PR 待用户确认。
 - **单模块构建目标名（已验证）**：各领域任务的 `lake env lean` / `lake build Optlib.<Module>` 目标已验证，详见 `docs/tasks/02-08`。
 
 ## 7. 验证与不改变结论的证据

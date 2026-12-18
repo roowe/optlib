@@ -3,9 +3,13 @@ Copyright (c) 2024 Yuxuan Wu, Chenyi Li. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Yuxuan Wu, Chenyi Li
 -/
-import Mathlib.LinearAlgebra.Matrix.DotProduct
-import Mathlib.Analysis.CStarAlgebra.Matrix
-import Optlib.Algorithm.ProximalGradient
+module
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.LinearAlgebra.Matrix.DotProduct
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Optlib.Algorithm.ProximalGradient
+
+@[expose] public section
 
 set_option linter.unusedVariables false
 
@@ -144,7 +148,8 @@ private lemma linear_gradient : ∀ x : (EuclideanSpace ℝ (Fin n)),
   have h2 : (∑ i, (Aᵀ *ᵥ b) i * x.ofLp i) = ∑ i, x.ofLp i * (Aᵀ *ᵥ b) i := by
     apply Finset.sum_congr rfl; intro i _; ring
   rw [h1, h2]; ring_nf
-  apply mul_nonneg (le_of_lt εpos) (norm_nonneg _)
+  rw [abs_zero]
+  exact mul_nonneg (le_of_lt εpos) (norm_nonneg _)
 
 /- gradient of the square of an affine map in ℝⁿ -/
 
@@ -217,10 +222,10 @@ lemma norm_one_convex : ConvexOn ℝ univ (fun x : (EuclideanSpace ℝ (Fin n)) 
 lemma real_sign_mul_abs (x : ℝ) : Real.sign (x) * |x| = x := by
   by_cases xpos : 0 < x
   · rw [Real.sign_of_pos xpos]; simp; linarith
-  · push_neg at xpos
+  · push Not at xpos
     by_cases xzero : x = 0
     · rw [xzero]; simp
-    · push_neg at xzero
+    · push Not at xzero
       have xneg : x < 0 := by
         contrapose! xzero; linarith
       rw [Real.sign_of_neg xneg]; simp; rw [neg_eq_iff_eq_neg, abs_eq_neg_self]; linarith
@@ -286,7 +291,7 @@ theorem norm_one_proximal
     have hxm' := hxm
     rw [minpoint i] at hxm'
     simp at hxm'
-    push_neg at hxm'
+    push Not at hxm'
     rcases hxm' with ⟨xiieq0, ieq⟩
     have eq1 : max (|x i| - t * μ) 0 = |x i| - t * μ := by
       apply max_eq_left; linarith
@@ -316,7 +321,7 @@ theorem norm_one_proximal
     rw [hcoef]
     ring
   rw [aux2] at aux; linarith [aux]
-  push_neg; intro hxm'; contrapose! hxm'; exact hxm
+  push Not; intro hxm'; contrapose! hxm'; exact hxm
 
 lemma Transpose_mul_self_eq_zero {A : Matrix (Fin m) (Fin n) ℝ} : Aᵀ * A = 0 ↔ A = 0 :=
   ⟨fun h => Matrix.ext fun i j =>

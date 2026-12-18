@@ -3,7 +3,10 @@ Copyright (c) 2024 Shengyang Xu. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Shengyang Xu
 -/
-import Mathlib.Analysis.InnerProductSpace.PiL2
+module
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+
+@[expose] public section
 
 /-!
 # ConicCaratheodory
@@ -57,7 +60,7 @@ private lemma mem_conic_erase (s : Finset ℕ) (V : ℕ → (EuclideanSpace ℝ 
         intro i _; rw [smul_smul, div_mul_cancel₀]; linarith [tpos i]
       · obtain ⟨i₀, i₀in, ki₀ne0⟩ := kextn0
         use i₀ ; use i₀in
-        simp [k']; push_neg; use ki₀ne0; linarith [tpos i₀]
+        simp [k']; push Not; use ki₀ne0; linarith [tpos i₀]
     have pos_case (k : s → ℝ) (ksum0 : (Finset.sum univ fun i ↦ k i • (V₀ ∘ coe s) i) = 0)
         (j : s) (kjpos : 0 < k j) : ∃ y : s, x ∈ cone (s.erase y) V := by
       have maxk : ∃ j₀ : s, ∀ j : s, k j ≤ k j₀ := by
@@ -81,7 +84,7 @@ private lemma mem_conic_erase (s : Finset ℕ) (V : ℕ → (EuclideanSpace ℝ 
         · linarith [αpos ⟨i, hi⟩]
         · simp [α, hi, β]; linarith [tin i]
       · have hαj₀ : α j₀ = 0 := by
-          simp only [α, β, dif_pos j₀.property]
+          simp only [α, β, dite_eq_left j₀.property]
           have hk : k j₀ ≠ 0 := ne_of_gt kj₀pos
           field_simp [hk]
           ring
@@ -129,7 +132,7 @@ theorem conic_Caratheodory (s : Finset ℕ) (V : ℕ → (EuclideanSpace ℝ (Fi
       simp [τ']; apply subset_trans _ τin.1
       apply Finset.erase_subset
     have τ'in : τ' ∈ idx := by
-      simp only [idx, Set.mem_setOf_eq]
+      simp only [idx, Set.mem_ofPred_eq]
       exact ⟨τ'subs, by simpa [τ'] using xinerase⟩
     have hle : to_card τ ≤ to_card τ' := τcardmin τ' τ'in
     have hleR : (τ.card : ℝ) ≤ (τ'.card : ℝ) := by simpa [to_card] using hle

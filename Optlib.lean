@@ -1,5 +1,6 @@
-import Optlib.Algorithm
-import Optlib.Convex
-import Optlib.Differential
-import Optlib.Function
-import Optlib.Optimality
+module
+public import Optlib.Algorithm
+public import Optlib.Convex
+public import Optlib.Differential
+public import Optlib.Function
+public import Optlib.Optimality
