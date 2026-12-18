@@ -33,13 +33,13 @@
 | --- | --- | --- | --- |
 | `00-baseline.md` | 0 | 冻结 v4.13.0 基线构建与扫描数据 | 完成 |
 | `01-toolchain.md` | 1 | 清理分支并切到 Lean/mathlib v4.36.0，依赖解析 | 完成 |
-| `02-imports.md` | 2 | 导入、模块路径与声明层适配 | 待开始 |
-| `03-differential.md` | 3 | `Optlib/Differential/` 4 个文件 | 待开始 |
-| `04-function.md` | 3 | `Optlib/Function/` 5 个文件 | 待开始 |
-| `05-convex.md` | 3 | `Optlib/Convex/` 10 个文件 | 待开始 |
-| `06-optimality.md` | 3 | `Optlib/Optimality/` 3 个文件 | 待开始 |
-| `07-algorithm.md` | 3 | `Optlib/Algorithm/` 14 个文件 | 待开始 |
-| `08-full-build.md` | 4 | 全量构建、声明差异与扫描 | 待开始 |
+| `02-imports.md` | 2 | 导入、模块路径与声明层适配 | 完成 |
+| `03-differential.md` | 3 | `Optlib/Differential/` 4 个文件 | 完成 |
+| `04-function.md` | 3 | `Optlib/Function/` 5 个文件 | 完成 |
+| `05-convex.md` | 3 | `Optlib/Convex/` 10 个文件 | 完成 |
+| `06-optimality.md` | 3 | `Optlib/Optimality/` 3 个文件 | 完成 |
+| `07-algorithm.md` | 3 | `Optlib/Algorithm/` 14 个文件 | 完成 |
+| `08-full-build.md` | 4 | 全量构建、声明差异与扫描 | 完成 |
 | `09-review-release.md` | 5 | doc-gen4 核对、状态更新与独立复核 | 待开始 |
 
 任务文件在实际开工时创建；任务的依赖层顺序见迁移计划第 5 节。
