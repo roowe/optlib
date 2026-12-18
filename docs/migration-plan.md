@@ -23,7 +23,7 @@
 - 迁移只改工具链、依赖、import/模块路径、API 调用和因此必需的证明细节。
 - 禁止 `sorry`、`admit`、`unsafe`、`native_decide`，不全局放宽 `maxHeartbeats`、关闭 linter 或打开 `autoImplicit`。
 - 不使用 GitHub Actions CI；不恢复 `.github/workflows/`。验证全部在本地执行并在任务文档中记录。
-- 本地开发期 mathlib 用共享 `../mathlib4` path 或等价本地解析，避免再次拉取约 10G 依赖；PR 前恢复 `require mathlib from git` 与正确的 `lake-manifest.json`，这是提交边界而不是数学改动。
+- 本地开发期 mathlib 用共享 `../mathlib4` path 或等价本地解析，避免再次拉取约 10G 依赖；最终向 `main` 收口 PR 前恢复 `require mathlib from git` 与正确的 `lake-manifest.json`，这是提交边界而不是数学改动。单层任务 PR 走单任务分支 → `upgrade/lean-4.36.0`。
 
 ## 2. 工作流程
 
@@ -32,7 +32,7 @@
 3. **按层重建**：按第 3 节的依赖层 L0 → L10 逐层添加模块。每个模块先从外部基线读取原声明和证明，再适配 4.36 API、import、命名空间与 tactic；每个文件修改后用 `lake env lean <file>` 编译，整层完成后再跑该层及已有关联模块的构建。
 4. **逐层提交**：每层独立提交并说明改动文件、验证命令、结果和未验证项；提交前做 `sorry`/`admit`/`axiom`/`unsafe`/`native_decide` 扫描与声明差异核对。发现问题只回退/修改当前层，不把上一层未验证状态带入下一层。
 5. **恢复聚合与全量验证**：领域模块全部通过后补回 5 个聚合文件和 `Optlib.lean`，运行全量 `lake build`，对照基线统计 warning 与声明清单，确认 0 error、0 活跃 `sorry`、声明语义不变。
-6. **PR 与复核**：PR 前恢复 git mathlib 依赖、更新 manifest，清理临时 path 配置；写任务记录和声明差异清单；由未参与开发的 Agent/人复核，不自审自合，不直接推 `main`。
+6. **PR 与复核**：每层从最新 `upgrade/lean-4.36.0` 开 worktree 单任务分支，向 `upgrade/lean-4.36.0` 提 PR；写任务记录、验证命令和声明差异清单；由未参与开发、未继承开发对话的干净 Agent/人复核，不自审自合。全部层完成后，收口 PR 前恢复 git mathlib 依赖、更新 manifest、清理临时 path 配置，再向 `main` 提最终 PR，不直接推 `main`。
 
 ## 3. 模块依赖层与实施顺序
 
