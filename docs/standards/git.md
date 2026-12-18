@@ -66,7 +66,7 @@ worktree 放在 `$HOME/lean/` 下一级目录，保证 `../mathlib4` 仍指向�
    ```
 
    合并后回到主工作树执行 `git fetch origin && git switch upgrade/lean-4.36.0 && git merge --ff-only origin/upgrade/lean-4.36.0`，核对本地与远端一致，再开始下一轮。
-6. 全部层完成后，再单独处理 `upgrade/lean-4.36.0` → `main` 的最终收口 PR。
+6. 收口只要求 `upgrade/lean-4.36.0` 可用；不要向 `main` 合并、推送或改写 `main`，除非用户明确要求。
 
 ## 参考仓库定位
 
