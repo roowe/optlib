@@ -18,6 +18,13 @@
 - `Optlib/Function/MinimaClosedFunction.lean :: IsMinOn.of_isCompact_preimage`、`IsCompact_isMinOn_of_isCompact_preimage`：omit `[DenselyOrdered F]`
 - `Optlib/Function/Proximal.lean :: prox_set_compact_of_lowersemi`、`prox_well_define`：omit `[InnerProductSpace ℝ E] [CompleteSpace E]`
 
+任务 10 同时为清除重复实例参数 warning，删除 `Optlib/Algorithm/ADMM/Theroem_converge.lean :: lemma φ₁_equ` 中重复的同一个 `[Setting E₁ E₂ F admm admm_kkt]` 绑定；前后声明头如下，删去的是完全相同的重复类型类参数，命题语义、证明结论与声明名不变：
+
+```text
+before (main): lemma φ₁_equ [Setting E₁ E₂ F admm admm_kkt] [Setting E₁ E₂ F admm admm_kkt] : ∀ n : ℕ , φ₁ n = φ (n + 1)
+after (head):  lemma φ₁_equ [Setting E₁ E₂ F admm admm_kkt] : ∀ n : ℕ , φ₁ n = φ (n + 1)
+```
+
 ## 逐条声明头差异
 
 1. `Optlib/Algorithm/ADMM/Inv_bounded.lean :: lemma A'A_Sur`
