@@ -41,7 +41,7 @@ worktree 放在 `$HOME/lean/` 下一级目录，保证 `../mathlib4` 仍指向�
 1. 开发过程中开 **Draft PR**。
 2. 验证完成、自查通过后转为 **Ready for review**。由未参与开发、未继承开发对话的 Agent 或人核对最新提交、差异、构建日志、`sorry` 扫描和声明差异。
 3. 有问题时由开发者修复并重跑验证，再复审最新提交。不得自审自合。
-4. 涉及定理陈述变化或新增公理的差异，必须人工确认后才能合并。CI 的 `lake exe cache get && lake build` 必须通过，必需检查通过且无未解释差异才可合并。
+4. 涉及定理陈述变化或新增公理的差异，必须人工确认后才能合并。本地全量 `lake build` 必须通过（仓库不使用 GitHub Actions CI），必需检查通过且无未解释差异才可合并。
 5. 合并后回到主工作树执行 `git fetch origin` 和 `git merge --ff-only origin/main`，核对本地与远端一致，再开始下一轮。
 
 ## 参考仓库定位

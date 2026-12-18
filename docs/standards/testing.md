@@ -33,12 +33,12 @@ lake build Optlib.Convex.Farkas
 
 单文件通过只证明该文件；阶段任务的通过条件以对应模块及依赖它的模块都通过为准。`lake build` 整库或 `lake build Optlib.Convex` 可用于阶段收尾。
 
-## 全量构建与 CI
+## 全量构建
 
-在工作树根目录执行，与 `.github/workflows/ci.yaml` 保持一致：
+在工作树根目录执行（不使用 GitHub Actions）：
 
 ```sh
-lake exe cache get && lake build
+lake build
 ```
 
 全量构建必须 0 error。warning 数及新增类别与基线对照记录；新增 warning 逐项解释，不能整体忽略。需要查最终声明层的绑定与类型时，优先用 `lake env lean` 打开文件并用 `#check`/`#print axioms` 印证，不靠肉眼猜。
@@ -73,7 +73,7 @@ git diff --unified=0 main -- Optlib \
 | 工具链与依赖切换 | `lean-toolchain`、`lakefile.lean`、`lake-manifest.json` 差异；`lean --version`、`lake --version`；依赖解析结果；全模块初始错误清单（文件、错误类别、数量）。 |
 | 导入与声明层适配 | 改动模块的 `lake env lean` 结果；错误类别从「未知模块/常量/声明」收敛到「仅证明体错误」的证据；未删除声明的 diff 确认。 |
 | 证明重写 | 逐模块的 `lake env lean` 通过记录，`#print axioms` 或扫描确认无新公理/无 `sorry`；before/after 证明要点与声明签名差异清单。 |
-| 全量回归与 CI | `lake build` 全量日志摘要、warning 对比、零活跃 `sorry`、声明差异清单、CI 运行结论、可选的 `lake exe lint-style` 与 `Optlib:docs` 构建结果。 |
+| 全量回归 | `lake build` 全量日志摘要、warning 对比、零活跃 `sorry`、声明差异清单、可选的 `lake exe lint-style` 与 `Optlib:docs` 构建结果。 |
 
 确定性比较逐值核对。错误信息、warning 变化也要记录类别与数量，不能只写“能编过”。
 
@@ -82,11 +82,11 @@ git diff --unified=0 main -- Optlib \
 | 用途 | 入口 |
 | --- | --- |
 | 单模块检查 | `lake env lean path/to/File.lean`、`lake build Optlib.<Module>` |
-| 全量构建 | `lake build`；CI 为 `lake exe cache get && lake build` |
+| 全量构建 | `lake build`（本地执行，不使用 GitHub CI） |
 | 风格检查 | `lake exe lint-style path/to/File.lean`（缺 `scripts/nolints-style.txt` 按空例外） |
 | 伪造证明扫描 | 上文 `sorry`/`admit`/`axiom`/`unsafe`/`native_decide` 命令 |
 | 声明差异 | `git diff --unified=0 main -- Optlib` + 声明行过滤 |
-| 文档构建 | `lake -Kenv=CI_BUILD clean && lake -Kenv=CI_BUILD build Optlib:docs`（仅在文档 CI 任务中验证） |
+| 文档构建 | `lake -Kenv=CI_BUILD clean && lake -Kenv=CI_BUILD build Optlib:docs`（仅在文档任务中按需验证） |
 
 ## 阶段通过条件（摘要）
 
@@ -96,7 +96,7 @@ git diff --unified=0 main -- Optlib \
 | 1 工具链与依赖 | `lean --version` 为 4.36.0；`lakefile.lean` 与 manifest 指向 mathlib v4.36.0；依赖可解析；全 36 模块初始错误清单完整。 |
 | 2 导入与声明层 | 全部模块 import 可解析，无未知模块/未知常量导致的声明层错误；剩余错误仅证明体；未删声明、未加 `sorry`。 |
 | 3 分模块证明迁移 | 按依赖层推进，每批模块及其上层 `lake env lean` 通过；活跃 `sorry` 为 0；声明差异逐条记录。 |
-| 4 全量回归与 CI | `lake build` 0 error；warning 与基线差异有说明；声明差异复核完成；CI 通过。 |
+| 4 全量回归 | `lake build` 0 error；warning 与基线差异有说明；声明差异复核完成。 |
 | 5 文档与复核 | doc-gen4 兼容性有结论；README/计划状态更新；独立复核意见处理完毕，PR 可合并。 |
 
 ## 交付前检查

@@ -58,6 +58,6 @@ lake exe lint-style Optlib/Convex/Farkas.lean
 lake exe cache get
 ```
 
-`lake exe cache get` 只在换版本后的首次构建前执行，且避免每次单文件检查都跑。`lint-style` 可能提示缺少 `scripts/nolints-style.txt`，按空例外表处理，不算失败。CI 入口为 [`.github/workflows/ci.yaml`](../../.github/workflows/ci.yaml)：`lake exe cache get && lake build`；[`docs.yaml`](../../.github/workflows/docs.yaml) 只在 push `main` 时构建 `Optlib:docs`。
+`lake exe cache get` 只在换版本后的首次构建前执行，且避免每次单文件检查都跑。`lint-style` 可能提示缺少 `scripts/nolints-style.txt`，按空例外表处理，不算失败。仓库不使用 GitHub Actions CI；全量验证在本地执行 `lake build`，文档构建按需使用 `lake -Kenv=CI_BUILD ... Optlib:docs`。
 
-**待确认**：本地开发期用共享 mathlib 的 `path` 依赖还是 `lake exe cache get` 拉 v4.36 缓存，见[迁移计划](../migration-plan.md#7-待确认事项)。`lake build Optlib.Convex.Farkas` 的目标名是否可用也待阶段 1 实测。
+本地开发期用共享 `$HOME/lean/mathlib4` 的 `path` 依赖；PR 前再恢复 git 依赖与 manifest，见[迁移计划](../migration-plan.md#6-待确认事项)。`lake build Optlib.Convex.Farkas` 的目标名是否可用也待阶段 1 实测。

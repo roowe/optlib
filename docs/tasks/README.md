@@ -39,7 +39,7 @@
 | `05-convex.md` | 3 | `Optlib/Convex/` 10 个文件 | 待开始 |
 | `06-optimality.md` | 3 | `Optlib/Optimality/` 3 个文件 | 待开始 |
 | `07-algorithm.md` | 3 | `Optlib/Algorithm/` 14 个文件 | 待开始 |
-| `08-full-build.md` | 4 | 全量构建、声明差异、扫描与 CI | 待开始 |
-| `09-review-release.md` | 5 | doc-gen4/文档 CI 核对、状态更新与独立复核 | 待开始 |
+| `08-full-build.md` | 4 | 全量构建、声明差异与扫描 | 待开始 |
+| `09-review-release.md` | 5 | doc-gen4 核对、状态更新与独立复核 | 待开始 |
 
 任务文件在实际开工时创建；任务的依赖层顺序见迁移计划第 5 节。

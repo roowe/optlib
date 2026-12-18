@@ -2,64 +2,41 @@
 
 本计划约束 Optlib 从 Lean v4.13.0（mathlib v4.13.0）升级到 Lean v4.36.0（mathlib v4.36.0）。目标是在不改变 Optlib 既有数学结论和对外声明语义的前提下，让全部模块在新工具链下构建通过。规范见 [Coding](standards/coding.md)、[Git](standards/git.md)、[Testing](standards/testing.md)，任务记录放 [docs/tasks](tasks/README.md)。迁移分支为 `upgrade/lean-4.36.0`。
 
-## 1. 以哪一版为准
+## 1. 本轮方案：外部归档 + 按层重建
 
-| 材料 | 用法 |
+旧实现已经从迁移分支的视野中移出，放到仓库外部作为只读基线：
+
+| 材料 | 位置 / 用法 |
 | --- | --- |
-| 基线 `main` 提交 `03124b75df1422afed0a96e370f0e258589650ba` | 语义基线。`lean-toolchain` 为 `leanprover/lean4:v4.13.0`，mathlib 锁 `v4.13.0`（rev `d7317655e2826dcf1de9a0c138db2775c4bb841`）。定理陈述、假设和现有证明以此为准。 |
-| 目标 mathlib4 `v4.36.0`（`fc4f59e577feb1a4956671bc04ac18aaaf8cd842`） | 迁移目标。本机共享检出 `$HOME/lean/mathlib4`，`.lake` 已缓存 7.2G 预编译产物；API 以该 checkout 为准。 |
-| [`$HOME/lean/README.md`](../../README.md) | 工作区版本决策：生态锁定 4.36（4.37 于 2026-12-14 发布，mathlib 只有 rc2，正式 tag 未出）；共享一份 mathlib，避免每项目各自 `require mathlib from git`。 |
-| `origin/upgrade/lean-4.29.1`（`fbc04e5`，2026-06-03） | 历史 WIP，仅作 API 改名线索。它在 `306882b` 把 10 个文件的证明换成 **64 处 `sorry`**（`Lemmas` 21、`ConvexFunction` 15、`Farkas` 9 等）才编译通过。禁止合并或 cherry-pick，也不能把其中结果当证据。 |
-| 上游 `optsuite/optlib` | 只读参考；`origin` 指向个人 fork `roowe/optlib`。 |
+| 旧实现归档（语义基线） | `$HOME/lean/optlib-ref-v4.13.0`，由 `main` 提交 `03124b75df1422afed0a96e370f0e258589650ba` 用 `git archive` 导出。diffs、声明文本和证明结构都以这里为参考。 |
+| 基线构建记录 | `$HOME/lean/wt-baseline`（分支 `codex/lean-baseline`），v4.13.0 全量构建日志 `build-baseline.log`，退出码 0。 |
+| 目标 mathlib4 | `$HOME/lean/mathlib4`，tag `v4.36.0`，commit `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`；`.lake` 已缓存约 7.2G 预编译产物，供本地开发期使用。 |
+| 目标工具链 | `leanprover/lean4:v4.36.0`（commit `611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9`）。 |
+| 历史 WIP | `origin/upgrade/lean-4.29.1`（`fbc04e5`）仅作 API 改名线索；它在 `306882b` 用 64 处 `sorry` 换编译通过，禁止合并、cherry-pick 或当证据。 |
+| 上游仓库 | `origin` 指向个人 fork `roowe/optlib`；上游 `optsuite/optlib` 仅只读参考。 |
 
-**基线规模**　36 个领域模块 + 5 个领域聚合文件 + `Optlib.lean`，合计 17,258 行、约 789 个声明、48 个去重 Mathlib import。`main` 上活跃 `sorry` 为 0，`Optlib/Function/KL.lean` 的 4 处 `sorry` 全在注释中。optlib 目录没有 `.lake`，`main` 的 v4.13.0 本机构建尚未复验，列为阶段 0。
+迁移分支不保留旧 `Optlib` 源码：`upgrade/lean-4.36.0` 只保留 docs、Lake 配置和工具链，然后对照外部归档按依赖层逐个文件实现与迁移。每层完成并验证后再进入下一层，使提交和 PR 都按可读的层次推进，而不是在旧文件上做大面积散改。
 
-## 2. 迁移边界与目录
+已经确认的边界：
 
-只改工具链、依赖、导入/模块路径、API 调用及因此必需的证明细节；不改定义和定理的数学内容，不新增公理，不用 `sorry`/`admit` 过关，不删除或注释失败声明。完整规则见 [Coding 规范](standards/coding.md#迁移规则)。
+- 最终仓库必须恢复原目录结构和全部声明：36 个领域模块、5 个领域聚合文件、`Optlib.lean`，合计约 17,258 行、789 个声明；不删除、不弱化定理，不新增公理。
+- 迁移只改工具链、依赖、import/模块路径、API 调用和因此必需的证明细节。
+- 禁止 `sorry`、`admit`、`unsafe`、`native_decide`，不全局放宽 `maxHeartbeats`、关闭 linter 或打开 `autoImplicit`。
+- 不使用 GitHub Actions CI；不恢复 `.github/workflows/`。验证全部在本地执行并在任务文档中记录。
+- 本地开发期 mathlib 用共享 `../mathlib4` path 或等价本地解析，避免再次拉取约 10G 依赖；PR 前恢复 `require mathlib from git` 与正确的 `lake-manifest.json`，这是提交边界而不是数学改动。
 
-| 目录 | 文件 / 行数 | 内容 |
-| --- | --- | --- |
-| `Optlib/Differential` | 4 / 2,178 | 梯度、导数、次微分与微分引理 |
-| `Optlib/Function` | 5 / 2,117 | L-smooth、proximal、KL、L1Space、极小值存在性 |
-| `Optlib/Convex` | 10 / 3,562 | 凸函数、次梯度、锥、Farkas 引理、Carathéodory |
-| `Optlib/Optimality` | 3 / 1,886 | 约束优化问题、无约束最优性条件、弱对偶 |
-| `Optlib/Algorithm` | 14 / 7,475 | GD、Nesterov、ADMM、BCD、近端梯度、LASSO、次梯度法 |
+## 2. 工作流程
 
-根文件 `Optlib.lean` 与 5 个领域聚合文件只负责 import。跨目录依赖交错，修复顺序按第 5 节的模块依赖层，不按目录整块推进。
+1. **冻结基线**：`main` 不动；外面归档 `$HOME/lean/optlib-ref-v4.13.0` 与基线构建日志保留。基线提交为 `03124b7`，旧 toolchain 为 v4.13.0，基线 `lake build` 已通过。
+2. **清理迁移分支**：保留已推送的 docs 和历史记录，移除旧 `Optlib` 源码（外部归档仍可随时查阅），切换到 v4.36.0 工具链和 mathlib 依赖，确认依赖可解析。
+3. **按层重建**：按第 3 节的依赖层 L0 → L10 逐层添加模块。每个模块先从外部基线读取原声明和证明，再适配 4.36 API、import、命名空间与 tactic；每个文件修改后用 `lake env lean <file>` 编译，整层完成后再跑该层及已有关联模块的构建。
+4. **逐层提交**：每层独立提交并说明改动文件、验证命令、结果和未验证项；提交前做 `sorry`/`admit`/`axiom`/`unsafe`/`native_decide` 扫描与声明差异核对。发现问题只回退/修改当前层，不把上一层未验证状态带入下一层。
+5. **恢复聚合与全量验证**：领域模块全部通过后补回 5 个聚合文件和 `Optlib.lean`，运行全量 `lake build`，对照基线统计 warning 与声明清单，确认 0 error、0 活跃 `sorry`、声明语义不变。
+6. **PR 与复核**：PR 前恢复 git mathlib 依赖、更新 manifest，清理临时 path 配置；写任务记录和声明差异清单；由未参与开发的 Agent/人复核，不自审自合，不直接推 `main`。
 
-## 3. 三条最容易出错的地方
+## 3. 模块依赖层与实施顺序
 
-### 声明漂移
-
-`4.13 → 4.36` 跨越 23 个 minor 版本，Mathlib 的类型类、命名空间、隐式参数和 simp 集合都有调整。机械改名或补 `simp` 时容易把定理改成更弱或不同含义的陈述。每条声明行变化都要在任务文档里列出 before/after 和原因，不允许顺手改结论。
-
-### 用 `sorry`、公理或删声明换绿色构建
-
-旧 `upgrade/lean-4.29.1` 正是用 64 处 `sorry` 让整库“编过”。迁移期间任何模块都要确认活跃 `sorry` 为 0、没有新增 `axiom`/`unsafe`/`native_decide`，且没有删掉或注释声明。`lake build` 成功本身不能作为通过标准。
-
-### 模块系统与工具链差异
-
-4.36 起 Mathlib 采用新模块系统，`import Mathlib` 的文件会出现建议加 `module` 的 warning（见 `$HOME/lean/README.md`）。是否必须给 Optlib 文件加 `module` 需实测，可能影响可见性，不能批量盲加。另外 `docs.yaml` 依赖锁定的 doc-gen4 `c2156be...`，其与 4.36 的兼容性未知；`lakefile.lean` 的 `CI_BUILD` 条件路径不能阻塞主构建。
-
-**已知改名线索（来自旧 4.29.1 提交，全部需在 4.36 复核）**：`Mathlib.Analysis.InnerProductSpace.Dual`、`Mathlib.LinearAlgebra.FiniteDimensional`、`Mathlib.Data.Matrix.Rank`、`Mathlib.Data.Real.EReal` 等模块改名；`Basis.constrL → Module.Basis.constrL`、`Filter.Tendsto.prod_mk_nhds → prodMk_nhds`、`LinearOrderedRing → [Ring] [LinearOrder] [IsStrictOrderedRing]`、`not_le_of_lt → not_le_of_gt`、`∑ i in → ∑ i ∈`；`sInf_le_sInf_of_forall_exists_le` 需重写。后续版本可能又改过，只能作起点。
-
-## 4. 分阶段交付
-
-| 阶段 | 交付内容 | 通过条件 | 任务 |
-| --- | --- | --- | --- |
-| 0 冻结基线 | 在隔离 worktree 用 v4.13.0 构建 `main`，记录 toolchain、mathlib、warning、`sorry` 与声明清单。 | 基线构建状态有记录；不绿项已确认；后续每项可对照。 | `00-baseline.md` |
-| 1 工具链与依赖 | 改 `lean-toolchain`、`lakefile.lean`、`lake-manifest.json` 到 v4.36.0；确定本地共享 mathlib 用法；产出全模块初始错误清单。 | `lean --version` 为 4.36.0；依赖解析成功；36 个领域模块错误按文件、类别、数量列全。 | `01-toolchain.md` |
-| 2 导入与声明层 | 只处理模块改名、import、命名空间、弃用别名和声明层错误。 | 全部模块可解析，无未知模块/常量的声明层错误，剩余错误仅证明体；无声明删除。 | `02-imports.md` |
-| 3 分模块证明迁移 | 按依赖层 L0–L10 逐批修复证明，逐模块用 `lake env lean` 验证。 | 每个领域目录对应任务完成；活跃 `sorry` 为 0；声明差异逐条记录。 | `03-differential.md` 至 `07-algorithm.md` |
-| 4 全量回归与 CI | 全量 `lake build`、声明差异复核、伪造证明扫描、warning 对照、CI。 | 0 error；无新增 `sorry`/公理/`unsafe`/`native_decide`；声明差异复核完毕；CI 通过。 | `08-full-build.md` |
-| 5 文档与复核 | 核对 doc-gen4/文档 CI；更新 README 或状态；独立复核并整理 PR。 | 独立复核意见处理完；PR 可合并。 | `09-review-release.md` |
-
-每阶段结束更新对应任务文档；不满足通过条件时只报告进度，不跳阶段。
-
-## 5. 模块依赖与修复顺序
-
-按 `Optlib.*` 实际 import 计算的无依赖层。同层模块互相独立，可并行；上层必须等依赖层通过后再动。
+按 `Optlib.*` 的实际 import 计算的无依赖层（省略 `Optlib.` 前缀）。同层模块可并行，上层必须等依赖层通过。
 
 | 层 | 模块（省略 `Optlib.` 前缀） |
 | --- | --- |
@@ -74,40 +51,79 @@
 | L8 (3) | `Algorithm.ADMM.Lemma`、`Algorithm.LASSO`、`Function.KL` |
 | L9 (2) | `Algorithm.ADMM.Theroem_converge`、`Algorithm.BCD.Scheme` |
 | L10 (1) | `Algorithm.BCD.Convergence` |
+| 聚合（最后） | 5 个领域聚合文件（`Algorithm`、`Convex`、`Differential`、`Function`、`Optimality`）与 `Optlib.lean` |
 
-## 6. 任务拆分
+迁移时以文件头实际 import 为准；如果发现层表与 import 不一致，先修正任务文档和层表再继续，不在代码里绕圈。
 
-任务文件在开工时按 [`docs/tasks/README.md`](tasks/README.md) 的模板创建，前置依赖完成后再开始。各领域任务内部按第 5 节的层序执行，同一层内允许并行。
+## 4. 任务拆分
+
+任务文件在开工时按 [`docs/tasks/README.md`](tasks/README.md) 的模板创建，一个任务一个文件；结果、验证命令、未验证项和声明差异随任务提交一并记录。
 
 | 任务 | 阶段 | 范围 | 依赖 |
 | --- | --- | --- | --- |
-| `00-baseline.md` | 0 | 冻结 v4.13.0 基线构建、warning、`sorry` 与声明清单 | — |
-| `01-toolchain.md` | 1 | 工具链与依赖切换到 v4.36.0；本地共享 mathlib 方案；初始错误清单 | 00 |
-| `02-imports.md` | 2 | 全模块 import/模块路径/弃用别名与声明层错误 | 01 |
-| `03-differential.md` | 3 | `Optlib/Differential/` 4 个文件 | 02 |
-| `04-function.md` | 3 | `Optlib/Function/` 5 个文件 | 02 |
-| `05-convex.md` | 3 | `Optlib/Convex/` 10 个文件 | 02 |
-| `06-optimality.md` | 3 | `Optlib/Optimality/` 3 个文件 | 02 |
-| `07-algorithm.md` | 3 | `Optlib/Algorithm/` 14 个文件 | 02 |
-| `08-full-build.md` | 4 | 全量构建、声明差异、伪造证明扫描、CI | 03–07 |
-| `09-review-release.md` | 5 | doc-gen4/文档 CI 核对、状态更新、独立复核与 PR | 08 |
+| `00-baseline.md` | 0 | 冻结 v4.13.0 基线归档与构建记录 | — |
+| `01-toolchain.md` | 1 | 清理分支旧源码；切到 v4.36.0 工具链与依赖；本地共享 mathlib；依赖解析 | 00 |
+| `02-imports.md` | 2 | 目标版本模块路径/import/命名空间基线核对；逐层重建时的公共 API 发现 | 01 |
+| `03-differential.md` | 3 | `Optlib/Differential/` 模块按层重建 | 02 |
+| `04-function.md` | 3 | `Optlib/Function/` 模块按层重建 | 02 |
+| `05-convex.md` | 3 | `Optlib/Convex/` 模块按层重建 | 02 |
+| `06-optimality.md` | 3 | `Optlib/Optimality/` 模块按层重建 | 02 |
+| `07-algorithm.md` | 3 | `Optlib/Algorithm/` 模块按层重建 | 02 |
+| `08-full-build.md` | 4 | 聚合文件、`Optlib.lean`、全量构建、声明差异与扫描 | 03–07 |
+| `09-review-release.md` | 5 | doc-gen4 核对、状态更新、恢复 git 依赖与 manifest、独立复核和 PR | 08 |
 
-## 7. 待确认事项
+## 5. 三条最容易出错的地方
 
-- **本地 mathlib 来源**：`$HOME/lean/README.md` 要求共享 `$HOME/lean/mathlib4`、不要每项目 `from git`；但仓库 `lakefile.lean` 用 git 依赖。拟在开发期用共享 path 避免再占约 10G，提交 PR 前恢复 git 依赖并更新 `lake-manifest.json`；Lake 的具体覆盖方式待验证。
-- **`module` 关键字**：4.36 是否需要给 `Optlib` 文件加 `module`、加后是否改变作用域/导入可见性，待阶段 1 实测，不批量猜。
-- **基线 v4.13.0 构建**：本机已装 v4.13.0 toolchain（1.2G），但 mathlib v4.13.0 的源码与预编译缓存尚未拉取；磁盘剩余 143G，时间与可用 cache 待测。
-- **doc-gen4 兼容性**：`c2156beadb1a4d049ff3b19fe396c5403025aac5` 能否配合 Lean 4.36 构建 `Optlib:docs`，待阶段 5 实测。
+### 声明漂移
+
+`4.13 → 4.36` 跨越 23 个 minor 版本，Mathlib 的类型类、命名空间、隐式参数和 simp 集合都有调整。每层完成后对照 `$HOME/lean/optlib-ref-v4.13.0` 检查声明符号和签名；任何声明行变化都记录 before/after 和 API 原因，不允许顺手改结论或增加假设。
+
+### 用 `sorry`、公理或删声明换绿色构建
+
+旧 `upgrade/lean-4.29.1` 正是用 64 处 `sorry` 让整库“编过”。迁移期间任何模块都要确认活跃 `sorry` 为 0、没有新增 `axiom`/`unsafe`/`native_decide`，且没有删掉或注释声明。`lake build` 成功本身不能作为通过标准。分支重建期间旧源码不在工作树，不代表最终可以少文件或少声明；`08-full-build` 必须以声明清单对比通过收口。
+
+### 模块系统与工具链差异
+
+4.36 起 Mathlib 采用新模块系统，`import Mathlib` 的文件会出现建议加 `module` 的 warning（见 `$HOME/lean/README.md`）。是否必须给 Optlib 文件加 `module` 需实测，可能影响可见性，不能批量盲加。另外 `docs.yaml` 对应的 doc-gen4 锁定提交 `c2156be...` 已随 `.github/workflows` 移除；`lakefile.lean` 中 `CI_BUILD` 条件只能作为可选本地文档构建入口，不能阻塞主构建。
+
+**已知改名线索（来自旧 4.29.1 提交，全部需在 4.36 复核）**：`Mathlib.Analysis.InnerProductSpace.Dual`、`Mathlib.LinearAlgebra.FiniteDimensional`、`Mathlib.Data.Matrix.Rank`、`Mathlib.Data.Real.EReal` 等模块改名；`Basis.constrL → Module.Basis.constrL`、`Filter.Tendsto.prod_mk_nhds → prodMk_nhds`、`LinearOrderedRing → [Ring] [LinearOrder] [IsStrictOrderedRing]`、`not_le_of_lt → not_le_of_gt`、`∑ i in → ∑ i ∈`；`sInf_le_sInf_of_forall_exists_le` 需重写。后续版本可能又改过，只能作起点。
+
+**已在 4.36 的本地实验中确认的差异（供各层参考，仍需逐文件复验）**：
+
+- `Basis.*` 大量定理移到 `Module.Basis.*`；`PiLp` 通过 `WithLp.toLp/ofLp`、`WithLp.linearEquiv`、`WithLp.ofLp_sum` 处理。
+- `HasFDerivAtFilter` / `HasDerivAtFilter` 改为 `Filter (E × E)` / `Filter (𝕜 × 𝕜)` 的形状；`HasFDerivAtFilter.comp_hasFDerivAtFilter` 需显式 `Tendsto` 参数（可用 `hL.prodMap (by simp)`）；`HasGradientAtFilter` 仍用 `L ×ˢ pure x`。
+- `norm_pos_iff'` 在 4.36 是 multiplicative 版本（`a ≠ 1`）；加法群用 `norm_pos_iff`。
+- `mul_le_mul_left` 现在是普通不等式构造；正数消去用 `mul_le_mul_iff_left₀` 等。
+- `continuous_finset_sum` 改名 `continuous_finsetSum`；`IsClosedEmbedding` 在 `Topology` 命名空间，`IsClosedMap` 门面为 `Topology.IsClosedEmbedding.isClosedMap`。
+- `Set.mem_setOf_eq → Set.mem_ofPred_eq`、`push_neg → push Not`、`dif_pos → dite_eq_left` 等弃用名先记 warning，收尾再清理。
+
+## 6. 待确认事项
+
+- **本地 mathlib 来源**：开发期使用共享 `$HOME/lean/mathlib4`（`require mathlib from "../mathlib4"` 或等价本地解析）；提交 PR 前必须恢复 `lakefile.lean` 的 git 依赖并更新 `lake-manifest.json`，不把 path 依赖提交到最终 diff。
+- **`module` 关键字**：4.36 是否需要给 `Optlib` 文件加 `module`、加后是否改变作用域/导入可见性，待逐层实测，不批量猜。
+- **doc-gen4 兼容性**：`c2156beadb1a4d049ff3b19fe396c5403025aac5` 能否配合 Lean 4.36 本地构建 `Optlib:docs`，待阶段 5 实测。
 - **上游 PR**：当前 `origin` 是 `roowe/optlib`；是否向 `optsuite/optlib` 提升级 PR 待用户确认。
-- **单模块构建目标名**：`lake build Optlib.Convex.Farkas` 等目标名以阶段 1 实测为准。
+- **单模块构建目标名**：`lake build Optlib.Convex.Farkas` 等目标名以阶段 1 实测为准；本地以 `lake env lean <file>` 作为单文件主验证。
 
-## 8. 如何证明迁移没有改变结论
+## 7. 验证与不改变结论的证据
 
-1. 保留基线证据：`00-baseline.md` 记录的 v4.13.0 构建结果、warning、0 活跃 `sorry` 和声明清单。
-2. 每个任务提供目标版本下对应模块的 `lake env lean`/`lake build` 结果；阶段 4 提供整库 `lake build` 0 error 的输出摘要。
-3. 用[Testing 规范](standards/testing.md#声明差异核对)的 diff 过滤逐一核对声明行；任何声明变化都要有 before/after 与 API 原因，且不得放宽定理。
-4. 全量扫描确认没有新增活跃 `sorry`、`admit`、`axiom`、`unsafe`、`native_decide`，构建日志没有 `declaration uses 'sorry'`。
-5. CI `lake exe cache get && lake build` 通过，warning 差异有说明；文档构建单列结论。
-6. `main` 分支和旧 toolchain 保持不动。迁移只在 `upgrade/lean-4.36.0` 及任务分支进行；未通过复核前不合并，随时可放弃分支回退。
+本地验证入口（不使用 GitHub CI）：
 
-不把旧 `upgrade/lean-4.29.1` 的结果计作证据；不把 `sorry` 编译通过计作通过；未验证项在任务文档里列明。
+```sh
+lake env lean Optlib/Path/File.lean       # 单模块
+lake build Optlib.<Module>                # 单目标（若目标名可用）
+lake build                                # 全量
+grep -rnE '(^|[^A-Za-z_])(sorry|admit)([^A-Za-z_]|$)' Optlib --include='*.lean'
+grep -rnE '^\s*(axiom|unsafe)\b|native_decide' Optlib --include='*.lean'
+git diff --unified=0 main -- Optlib \
+  | grep -E '^[+-].*(theorem|lemma|def|structure|class|instance|abbrev|axiom)\b'
+```
+
+`lake exe cache get` 只在依赖切换后首次需要时执行；`lake exe lint-style` 缺 `scripts/nolints-style.txt` 时按空例外表处理。最终验收必须同时满足：
+
+1. 外部归档 `$HOME/lean/optlib-ref-v4.13.0` 与 `main` 保持不动；全部 36 个领域模块、5 个聚合文件和 `Optlib.lean` 已回到迁移分支且可解析。
+2. 每个任务有 `lake env lean` / `lake build` 实际结果；全量 `lake build` 0 error，warning 变化有说明。
+3. 活跃 `sorry` 为 0，无 `admit`、新增 `axiom`、`unsafe`、`native_decide`；构建日志无 `declaration uses 'sorry'`。
+4. 声明差异逐条对照 `main`（或归档）记录，签名变化有 before/after 和 API 原因，未放宽定理。
+5. `lakefile.lean` 与 `lake-manifest.json` 已恢复成可复现的 git mathlib v4.36.0 依赖；不提交 `.lake/`、临时 path 配置或 `.github/workflows/`。
+6. PR 由未参与开发、未继承开发对话的 Agent 或人复核；不直接推 `main`，不自审自合。
