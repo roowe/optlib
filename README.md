@@ -8,7 +8,7 @@ Our GitHub web page corresponding to this work can be found at [here](https://op
 
 ## Migration Status
 
-This branch has been migrated from Lean v4.13.0 / mathlib v4.13.0 to Lean v4.36.0 / mathlib v4.36.0. Verification is performed locally with `lake build`; GitHub Actions workflows are intentionally not included. See [`docs/migration-plan.md`](docs/migration-plan.md), [`docs/tasks/09-review-release.md`](docs/tasks/09-review-release.md)、[`docs/tasks/10-warnings.md`](docs/tasks/10-warnings.md)、[`docs/tasks/11-docgen4.md`](docs/tasks/11-docgen4.md), and [`docs/declaration-differences.md`](docs/declaration-differences.md) for the migration record, verification commands, and declaration differences.
+This branch has been migrated from Lean v4.13.0 / mathlib v4.13.0 to Lean v4.36.0 / mathlib v4.36.0. Verification is performed locally with `lake build`; GitHub Actions workflows are intentionally not included. See [`docs/migration-plan.md`](docs/migration-plan.md), [`docs/tasks/09-review-release.md`](docs/tasks/09-review-release.md), [`docs/tasks/10-warnings.md`](docs/tasks/10-warnings.md), [`docs/tasks/11-docgen4.md`](docs/tasks/11-docgen4.md), and [`docs/declaration-differences.md`](docs/declaration-differences.md) for the migration record, verification commands, and declaration differences.
 
 ## Lean4 Toolchain Installation
 
@@ -24,7 +24,7 @@ This branch has been migrated from Lean v4.13.0 / mathlib v4.13.0 to Lean v4.36.
 
 If anything goes wrong, please feel free to contact Chenyi Li through email (lichenyi@stu.pku.edu.cn).
 
-The version of Lean4 that used by this repository can be checked [here](https://github.com/optsuite/optlib/blob/main/lean-toolchain).
+The version of Lean4 that used by this repository can be checked [here](https://github.com/roowe/optlib/blob/upgrade/lean-4.36.0/lean-toolchain).
 
 ### Use the `Optlib` library as a Lean4 project dependency
 
@@ -69,8 +69,8 @@ will download the source of the optlib library. After editing those files, you c
 - [`QuasiConvexFirstOrder.lean`](Optlib/Convex/QuasiConvexFirstOrder.lean): first order conditions for quasi-convex functions.
 - [`StronglyConvex.lean`](Optlib/Convex/StronglyConvex.lean): the properties of strongly convex functions. (Part of this has been merged into mathlib) (see https://github.com/leanprover-community/mathlib4/blob/master/Mathlib/Analysis/Convex/Strong.lean)
 - [`Subgradient.lean`](Optlib/Convex/Subgradient.lean): the basic definitions and the properties of subgradient.
-- [`BanachSubgradient.lean`](Optlib/Function/BanachSubgradient.lean): the basic definitions of subgradient on a banach space.
-- [`FiniteDimensionalConvexFunctionsLocallyLipschitz.lean`](Optlib/Function/FiniteDimensionalConvexFunctionsLocallyLipschitz.lean): the proof of the the contuity of convex functions on finite dimensional space
+- [`BanachSubgradient.lean`](Optlib/Convex/BanachSubgradient.lean): the basic definitions of subgradient on a banach space.
+- [`FiniteDimensionalConvexFunctionsLocallyLipschitz.lean`](Optlib/Convex/FiniteDimensionalConvexFunctionsLocallyLipschitz.lean): the proof of the the contuity of convex functions on finite dimensional space
 - [`ConicCaratheodory.lean`](Optlib/Convex/ConicCaratheodory.lean): the proof of the conic Caratheodory lemma
 - [`Farkas.lean`](Optlib/Convex/Farkas.lean): the proof of the Farkas Lemma
 

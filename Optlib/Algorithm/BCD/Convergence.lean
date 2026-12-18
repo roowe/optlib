@@ -730,8 +730,7 @@ lemma gconv (γ : ℝ) (hγ : γ > 1) (ck: ∀ k, alg.c k = 1 / (γ * l)) (dk: �
           have eqq:(α b - 1 + 1)=α b:= by
             apply Nat.sub_add_cancel
             linarith [a1leab]
-          rw [eqq] at this
-          assumption
+          rwa [eqq] at this
     have diflte2:∀ ε>0, ∀ᶠ (q : ℕ) in atTop,‖(WithLp.snd z_) - alg.y (α q - 1)‖ <ε:= by
       rintro ε epos
       have : ∀ᶠ (q : ℕ) in atTop,‖(WithLp.snd z_) - alg.y (α q )‖ <ε/2:= by
