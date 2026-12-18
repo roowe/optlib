@@ -99,7 +99,7 @@
 
 ## 6. 待确认事项
 
-- **本地 mathlib 来源**：开发期使用共享 `$HOME/lean/mathlib4`（`require mathlib from "../mathlib4"` 或等价本地解析）；提交 PR 前必须恢复 `lakefile.lean` 的 git 依赖并更新 `lake-manifest.json`，不把 path 依赖提交到最终 diff。
+- **本地 mathlib 来源**：开发期使用共享 `$HOME/lean/mathlib4`（`require mathlib from "../mathlib4"` 或等价本地解析）；最终向 `main` 收口 PR 前必须恢复 `lakefile.lean` 的 git 依赖并更新 `lake-manifest.json`，不把 path 依赖提交到最终 diff。
 - **`module` 关键字**：4.36 是否需要给 `Optlib` 文件加 `module`、加后是否改变作用域/导入可见性，待逐层实测，不批量猜。
 - **doc-gen4 兼容性**：`c2156beadb1a4d049ff3b19fe396c5403025aac5` 能否配合 Lean 4.36 本地构建 `Optlib:docs`，待阶段 5 实测。
 - **上游 PR**：当前 `origin` 是 `roowe/optlib`；是否向 `optsuite/optlib` 提升级 PR 待用户确认。

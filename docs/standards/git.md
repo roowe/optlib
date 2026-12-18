@@ -48,7 +48,7 @@ worktree 放在 `$HOME/lean/` 下一级目录，保证 `../mathlib4` 仍指向�
      --draft --title "<type>(<scope>): <description>" --body-file /tmp/pr-body.md
    ```
 
-2. 验证完成、自查通过后转为 **Ready for review**。由未参与开发、未继承开发对话的干净 Agent 或人核对最新提交、差异、构建日志、`sorry` 扫描和声明差异：
+2. 验证完成、自查通过后转为 **Ready for review**。由未参与开发、未继承开发对话的干净子 Agent 或人核对最新提交、差异、构建日志、`sorry` 扫描和声明差异；**复核通过是合并的前置条件**：
 
    ```bash
    gh pr ready <number> --repo roowe/optlib
@@ -56,7 +56,7 @@ worktree 放在 `$HOME/lean/` 下一级目录，保证 `../mathlib4` 仍指向�
    gh pr diff <number> --repo roowe/optlib
    ```
 
-3. 有问题时由开发者修复并重跑验证，再复审最新提交。不得自审自合；审查意见可用 `gh pr comment <number> --repo roowe/optlib --body "..."` 记录。
+3. 有问题时由开发者修复并重跑验证，再复审最新提交；未通过独立复核前不得合并。不得自审自合；审查意见可用 `gh pr comment <number> --repo roowe/optlib --body "..."` 记录。
 4. 涉及定理陈述变化或新增公理的差异，必须人工确认后才能合并。单任务 PR 必须通过该任务验证命令；完整迁移收口和向 `main` 的最终 PR 前必须本地全量 `lake build` 通过（仓库不使用 GitHub Actions CI），必需检查通过且无未解释差异才可合并。
 5. 合并目标是 `upgrade/lean-4.36.0`：
 
