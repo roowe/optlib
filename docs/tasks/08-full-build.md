@@ -21,7 +21,7 @@ grep -rnE '(^|[^A-Za-z0-9_])(sorry|admit)([^A-Za-z0-9_]|$)|^[[:space:]]*(axiom|u
 - `/tmp/full-build.log`：`Build completed successfully (5700 jobs)`，退出码 0，日志中 `error` 计数为 0；warning 主要为 mathlib module-system 建议和弃用名提示（如 `push_neg`、`Set.mem_setOf`、unused simp args）。
 - 文件核对：`Optlib` 下 36 个领域模块 + 5 个聚合文件 + 根 `Optlib.lean` 共 42 个 Lean 文件全部存在；`Optlib/Convex.lean` 保持归档原样（归档本身未 import `FiniteDimensionalConvexFunctionsLocallyLipschitz`）。
 - 禁词扫描：唯一命中为 `Optlib/Function/KL.lean` 第 579–586 行注释块中的 4 个旧 `sorry` 文本，属非活跃注释；活跃禁用词为 0。
-- 声明名核对（按本任务正则提取顶层 `theorem`/`lemma`/`def`/`abbrev`/`structure`/`class`/`instance` 名）：归档 753、当前 754；唯一差异为 `Optlib/Optimality/Constrained_Problem.lean` 在 L3 已加入的辅助引理 `proj_toEuclideanLin_apply`，无缺失、无改名、顺序一致。
+- 声明名核对：使用与 `09-review-release.md` 相同的顶层声明提取正则（覆盖属性、`private`、`instance` 等）为归档 811、当前 812；唯一差异为 `Optlib/Optimality/Constrained_Problem.lean` 在 L3 已加入的辅助引理 `proj_toEuclideanLin_apply`，无缺失、无改名；详细声明头对照见 [`docs/declaration-differences.md`](../declaration-differences.md)。
 
 ## 未验证项与差异
 

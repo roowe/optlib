@@ -2,6 +2,8 @@
 
 本计划约束 Optlib 从 Lean v4.13.0（mathlib v4.13.0）升级到 Lean v4.36.0（mathlib v4.36.0）。目标是在不改变 Optlib 既有数学结论和对外声明语义的前提下，让全部模块在新工具链下构建通过。规范见 [Coding](standards/coding.md)、[Git](standards/git.md)、[Testing](standards/testing.md)，任务记录放 [docs/tasks](tasks/README.md)。迁移分支为 `upgrade/lean-4.36.0`。
 
+当前状态：迁移实现与全量构建已在 `upgrade/lean-4.36.0` 完成（36 个领域模块 + 5 个聚合文件 + `Optlib.lean`，`lake build` 5700 jobs / 0 error）；最终收口配置、验证记录和声明差异见 [`docs/tasks/09-review-release.md`](tasks/09-review-release.md) 与 [`docs/declaration-differences.md`](declaration-differences.md)。`upgrade/lean-4.36.0 → main` 最终 PR 待用户确认后提交。
+
 ## 1. 本轮方案：外部归档 + 按层重建
 
 旧实现已经从迁移分支的视野中移出，放到仓库外部作为只读基线：
@@ -84,7 +86,7 @@
 
 ### 模块系统与工具链差异
 
-4.36 起 Mathlib 采用新模块系统，`import Mathlib` 的文件会出现建议加 `module` 的 warning（见 `$HOME/lean/README.md`）。是否必须给 Optlib 文件加 `module` 需实测，可能影响可见性，不能批量盲加。另外 `docs.yaml` 对应的 doc-gen4 锁定提交 `c2156be...` 已随 `.github/workflows` 移除；`lakefile.lean` 中 `CI_BUILD` 条件只能作为可选本地文档构建入口，不能阻塞主构建。
+4.36 起 Mathlib 采用新模块系统，`import Mathlib` 的文件会出现建议加 `module` 的 warning（见 `$HOME/lean/README.md`）。是否必须给 Optlib 文件加 `module` 需实测，可能影响可见性，不能批量盲加。阶段 5 结论：未加 `module` 也可全量构建通过，warning 保留。另外 `docs.yaml` 对应的 doc-gen4 锁定提交 `c2156be...` 已随 `.github/workflows` 移除；`lakefile.lean` 中 `CI_BUILD` 条件只能作为可选本地文档构建入口，不能阻塞主构建。阶段 5 实测锁定提交与 Lean v4.36.0 不兼容（doc-gen4 的 `lakefile.lean` 使用已删除的 `String.trimRight`/`dropRight`、`Lake.Job.bindSync`/`bindAsync`、`Array.facet`、`BuildJob.mixArray` 等 API），默认 `lake build` 不受影响；如需文档需另立任务升级 doc-gen4。
 
 **已知改名线索（来自旧 4.29.1 提交，全部需在 4.36 复核）**：`Mathlib.Analysis.InnerProductSpace.Dual`、`Mathlib.LinearAlgebra.FiniteDimensional`、`Mathlib.Data.Matrix.Rank`、`Mathlib.Data.Real.EReal` 等模块改名；`Basis.constrL → Module.Basis.constrL`、`Filter.Tendsto.prod_mk_nhds → prodMk_nhds`、`LinearOrderedRing → [Ring] [LinearOrder] [IsStrictOrderedRing]`、`not_le_of_lt → not_le_of_gt`、`∑ i in → ∑ i ∈`；`sInf_le_sInf_of_forall_exists_le` 需重写。后续版本可能又改过，只能作起点。
 
@@ -99,11 +101,11 @@
 
 ## 6. 待确认事项
 
-- **本地 mathlib 来源**：开发期使用共享 `$HOME/lean/mathlib4`（`require mathlib from "../mathlib4"` 或等价本地解析）；最终向 `main` 收口 PR 前必须恢复 `lakefile.lean` 的 git 依赖并更新 `lake-manifest.json`，不把 path 依赖提交到最终 diff。
-- **`module` 关键字**：4.36 是否需要给 `Optlib` 文件加 `module`、加后是否改变作用域/导入可见性，待逐层实测，不批量猜。
-- **doc-gen4 兼容性**：`c2156beadb1a4d049ff3b19fe396c5403025aac5` 能否配合 Lean 4.36 本地构建 `Optlib:docs`，待阶段 5 实测。
+- **本地 mathlib 来源（已收口）**：开发期使用共享 `$HOME/lean/mathlib4`；阶段 5 已恢复 `require mathlib from git "https://github.com/leanprover-community/mathlib4" @ "v4.36.0"` 与 git 型 `lake-manifest.json`（rev `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`），`lake build` 通过；最终 diff 不含 path 依赖。
+- **`module` 关键字（已实测）**：未给 `Optlib` 文件批量添加 `module`；v4.36.0 全量构建通过，仅出现 module-system 建议 warning，留作后续可选清理。
+- **doc-gen4 兼容性（已核对，不兼容）**：锁定提交 `c2156beadb1a4d049ff3b19fe396c5403025aac5` 在 Lean v4.36.0 下解析自身 `lakefile.lean` 失败，`Optlib:docs` 未生成；默认构建不受影响。
 - **上游 PR**：当前 `origin` 是 `roowe/optlib`；是否向 `optsuite/optlib` 提升级 PR 待用户确认。
-- **单模块构建目标名**：`lake build Optlib.Convex.Farkas` 等目标名以阶段 1 实测为准；本地以 `lake env lean <file>` 作为单文件主验证。
+- **单模块构建目标名（已验证）**：各领域任务的 `lake env lean` / `lake build Optlib.<Module>` 目标已验证，详见 `docs/tasks/02-08`。
 
 ## 7. 验证与不改变结论的证据
 
