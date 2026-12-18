@@ -31,8 +31,8 @@
 
 | 任务 | 阶段 | 范围 | 状态 |
 | --- | --- | --- | --- |
-| `00-baseline.md` | 0 | 冻结 v4.13.0 基线构建与扫描数据 | 待开始 |
-| `01-toolchain.md` | 1 | 切到 Lean/mathlib v4.36.0，依赖与初始错误清单 | 待开始 |
+| `00-baseline.md` | 0 | 冻结 v4.13.0 基线构建与扫描数据 | 完成 |
+| `01-toolchain.md` | 1 | 清理分支并切到 Lean/mathlib v4.36.0，依赖解析 | 完成 |
 | `02-imports.md` | 2 | 导入、模块路径与声明层适配 | 待开始 |
 | `03-differential.md` | 3 | `Optlib/Differential/` 4 个文件 | 待开始 |
 | `04-function.md` | 3 | `Optlib/Function/` 5 个文件 | 待开始 |
