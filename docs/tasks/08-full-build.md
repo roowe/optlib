@@ -26,4 +26,4 @@ grep -rnE '(^|[^A-Za-z0-9_])(sorry|admit)([^A-Za-z0-9_]|$)|^[[:space:]]*(axiom|u
 ## 未验证项与差异
 
 - 声明差异：`proj_toEuclideanLin_apply` 为新增辅助引理，用于适配 v4.36 `Matrix.toEuclideanLin`/`EuclideanSpace.proj` 的应用引理；不改变既有定理陈述。
-- 尚未执行 doc-gen4、最终 git mathlib 依赖/manifest 恢复与向 `main` 的收口 PR，见 `09-review-release.md`。
+- doc-gen4、最终 git mathlib 依赖/manifest 恢复已由后续任务 09–11 完成；按任务 12 规则只保证 `upgrade/lean-4.36.0` 可用，不向 `main` 收口。
