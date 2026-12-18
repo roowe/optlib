@@ -20,7 +20,7 @@ git grep -nE '最终向 `main` 收口 PR 前|再向 `main` 提最终 PR|待阶�
 - `docs/standards/coding.md`：移除“开发期 path 依赖 / PR 前恢复 git / Farkas 目标名待实测”，改为当前 git `v4.36.0` 依赖、`Farkas` 已实测、只做 `upgrade/lean-4.36.0` 并链接 `AGENTS.md` 与迁移计划 `#6-已确认事项`。
 - `docs/standards/testing.md`：修正失效锚点 `#7-待确认事项` → `#6-已确认事项`。
 - `docs/standards/git.md`：移除“向 `main` 的最终 PR”前置条件，仅保留全量 `lake build` 要求。
-- `docs/tasks/09-review-release.md`、`docs/tasks/08-full-build.md`：将历史未验证项标注为已由后续任务 10/11 解决，并改为只保证 `upgrade/lean-4.36.0` 可用、不向 `main` 提交收口 PR。
+- `docs/tasks/09-review-release.md`、`docs/tasks/08-full-build.md`：范围与依赖、未验证项均不再保留向 `main` 收口的陈旧表述；将历史未验证项标注为已由后续任务 10/11 解决，并改为只保证 `upgrade/lean-4.36.0` 可用、不向 `main` 提交收口 PR。
 - `git diff --check` 通过；定向陈旧表述检索（排除任务 14 自身记录）无输出；仅文档变更。
 
 ## 未验证项与差异

@@ -2,7 +2,7 @@
 
 ## 范围与依赖
 
-依赖 `08-full-build.md`，从最新 `upgrade/lean-4.36.0`（`038c758`）切出 `codex/lean-4.36-release` worktree。范围：核对 doc-gen4 锁定提交与 Lean v4.36.0 的兼容性；更新 README/迁移计划/任务索引状态；核对最终声明差异；在向 `main` 收口前恢复 `lakefile.lean` 的 git mathlib 依赖与 git 型 `lake-manifest.json`，清理开发期 path 配置；执行最终验证并提交独立复核与 PR。不改动 `Optlib` 数学内容。
+依赖 `08-full-build.md`，从最新 `upgrade/lean-4.36.0`（`038c758`）切出 `codex/lean-4.36-release` worktree。范围：核对 doc-gen4 锁定提交与 Lean v4.36.0 的兼容性；更新 README/迁移计划/任务索引状态；核对最终声明差异；在任务 09 已完成 `lakefile.lean` 的 git `v4.36.0` mathlib 依赖与 git 型 `lake-manifest.json` 的恢复及开发期 path 配置清理；执行最终验证并提交独立复核与 PR；按现行规则不再向 `main` 收口。不改动 `Optlib` 数学内容。
 
 ## 验证命令与通过条件
 
