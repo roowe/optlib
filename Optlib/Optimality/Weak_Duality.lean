@@ -24,8 +24,9 @@ def dual_objective : (τ → ℝ) → (σ → ℝ) → EReal :=
   fun (lambda1 : τ → ℝ) (lambda2 : σ → ℝ) ↦
     ⨅ x ∈ p.domain, (p.Lagrange_function x lambda1 lambda2).toEReal
 
+/-- Restrict the real-valued dual problem to multipliers with finite dual objective. -/
 def dual_problem : Constrained_OptimizationProblem ((τ → ℝ) × (σ → ℝ)) ∅ σ where
-  domain := {x | p.dual_objective x.1 x.2 ≠ ⊥}
+  domain := {x | p.dual_objective x.1 x.2 ≠ ⊥ ∧ p.dual_objective x.1 x.2 ≠ ⊤}
   equality_constraints := fun _ _ ↦ 0
   inequality_constraints := fun i x ↦ if h : i ∈ σ then x.2 ⟨i, h⟩ else 0
   objective := fun x ↦ (p.dual_objective x.1 x.2).toReal
@@ -39,7 +40,7 @@ variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
 
 def KKT_point (self : Constrained_OptimizationProblem E τ σ)
     (x : E) (lambda : τ → ℝ) (mu : σ → ℝ) : Prop :=
-  (gradient (fun m ↦ (self.Lagrange_function m lambda mu)) x = 0)
+  HasGradientAt (fun m ↦ self.Lagrange_function m lambda mu) 0 x
   ∧ (x ∈ self.FeasSet) ∧ (mu ≥ 0)
   ∧ (∀ i : σ, mu i * self.inequality_constraints i x = 0)
 
@@ -166,7 +167,7 @@ theorem weak_duality_aux {p : Constrained_OptimizationProblem E τ σ} (hp : (p.
     · obtain hlt := dual_objective_le_top_nonempty hp x lambda1
       exact LT.lt.ne_top hlt
     unfold FeasSet FeasPoint at hmem; simp at hmem
-    exact hmem.1
+    exact hmem.1.1
   rw [this]
   apply weak_duality
   unfold FeasSet FeasPoint at hmem; simp at hmem
@@ -277,7 +278,7 @@ theorem KKT_multipliers_inf_value_aux {p : Constrained_OptimizationProblem E τ 
       exact diff_problem_diff_Lagrange hτ x hf conti lambda1 lambda2
     obtain h := Convex_first_order_condition' this
       (convex_problem_convex_Lagrange h hτ x hi lambda1 lambda2 hKKT) (x := x)
-    rw [hKKT.1] at h; simp at h
+    rw [hKKT.1.gradient] at h; simp at h
     exact h x1
   refine iInf_eq_of_forall_ge_of_forall_gt_exists_lt ?_ ?_
   · intro x1; simp; intro hx1

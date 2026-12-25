@@ -26,11 +26,12 @@ class OptProblem [FiniteDimensional ℝ E₁] [FiniteDimensional ℝ E₂] [Fini
    lscf₂ : LowerSemicontinuous f₂
    cf₁ : ConvexOn ℝ univ f₁
    cf₂ : ConvexOn ℝ univ f₂
-   nonempty : ∃ x₁ x₂ ,(A₁ x₁) + (A₂ x₂) - b = 0 ∧ IsMinOn (fun (x₁,x₂) ↦ f₁ x₁ + f₂ x₂) univ (x₁,x₂)
+   nonempty : ∃ x₁ x₂, A₁ x₁ + A₂ x₂ - b = 0 ∧
+     IsMinOn (fun (u, v) ↦ f₁ u + f₂ v) {z | A₁ z.1 + A₂ z.2 - b = 0} (x₁, x₂)
 
--- The subproblem of admm has a unique solution
-def Admm_sub_Isunique {E : Type*}(f : E → ℝ)(x : E)(_h : IsMinOn f univ x): Prop :=
-   ∃ y , IsMinOn f univ y → x = y
+/-- Every minimizer of the ADMM subproblem coincides with the chosen minimizer. -/
+def Admm_sub_Isunique {E : Type*} (f : E → ℝ) (x : E) (_h : IsMinOn f univ x) : Prop :=
+   ∀ y, IsMinOn f univ y → x = y
 
 -- Augmented Lagrangian Function
 def Augmented_Lagrangian_Function (opt : OptProblem E₁ E₂ F) (ρ : ℝ) : E₁ × E₂ × F → ℝ :=
