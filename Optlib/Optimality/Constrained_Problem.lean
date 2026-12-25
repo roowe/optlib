@@ -108,7 +108,7 @@ def Local_Maximum (point : E) : Prop :=
 -/
 def Strict_Local_Minimum (point : E) : Prop :=
   (p.FeasPoint point) ∧ (∃ ε > 0, ∀ y, p.FeasPoint y → y ∈ Metric.ball point ε → y ≠ point
-  → p.objective point > p.objective y)
+  → p.objective point < p.objective y)
 
 /-
   The active set A(x) at any feasible x consists of the equality constraint indices from E

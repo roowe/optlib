@@ -1,5 +1,7 @@
 # 声明差异清单（v4.13.0 → v4.36.0）
 
+> 本清单记录迁移阶段的对照结果。迁移完成后，另行修正了从旧版继承的五处数学定义，详见[任务 15](tasks/15-optimality-fixes.md)。
+
 本清单对照只读归档 `$HOME/lean/optlib-ref-v4.13.0`（`main@03124b7`）与当前迁移分支的 42 个 Lean 文件（36 个领域模块 + 5 个聚合文件 + `Optlib.lean`）。提取规则为文件行首的顶层 `theorem`/`lemma`/`def`/`abbrev`/`structure`/`class`/`instance`/`inductive`/`opaque`/`axiom` 声明，截取到顶层 `:=`、`where` 或 `by` 之前的声明头，再归一化空白比较。
 
 ## 汇总
